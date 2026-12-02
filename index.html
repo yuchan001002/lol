@@ -1,0 +1,3918 @@
+<!DOCTYPE html>
+  <html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>소환사의 협곡 5v5 MOBA</title>
+    <style>
+      /* 기본 레이아웃 및 선택 방지 */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #060a12;
+        color: #f8fafc;
+        font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+      }
+
+      /* 화면 전환 */
+      .screen {
+        display: none;
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+
+      .screen.active {
+        display: flex;
+      }
+
+      /* 버튼 스타일 */
+      .btn {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: #1e293b;
+        color: #f8fafc;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+        background: #334155;
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
+
+      .btn-blue {
+        background: linear-gradient(135deg, #2563eb, #0284c7);
+        border-color: #38bdf8;
+        color: #ffffff;
+      }
+
+      .btn-blue:hover {
+        background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+      }
+
+      .btn-red {
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+        border-color: #f87171;
+        color: #ffffff;
+      }
+
+      .btn-gold {
+        background: linear-gradient(135deg, #d97706, #b45309);
+        border-color: #fbbf24;
+        color: #fffbeb;
+      }
+
+      .btn-gold:hover {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+      }
+
+      /* 1. 깔끔한 5:5 빠른 시작 로비 화면 */
+      #lobby-screen {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        overflow-y: auto;
+        background:
+          radial-gradient(circle at 50% 15%, rgba(14, 165, 233, 0.2), transparent 50%),
+          radial-gradient(circle at 50% 85%, rgba(217, 119, 6, 0.16), transparent 50%),
+          #050811;
+      }
+
+      .lobby-box {
+        width: 100%;
+        max-width: 960px;
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 26, 0.98));
+        border: 1px solid rgba(250, 204, 21, 0.28);
+        border-radius: 22px;
+        padding: 28px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .lobby-hero {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        margin-bottom: 22px;
+      }
+
+      .lobby-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        color: #facc15;
+        background: rgba(250, 204, 21, 0.12);
+        border: 1px solid rgba(250, 204, 21, 0.32);
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+
+      .lobby-title {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+        background: linear-gradient(90deg, #ffffff, #cbd5e1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .lobby-sub {
+        font-size: 13px;
+        color: #94a3b8;
+        margin-top: 4px;
+      }
+
+      .lobby-main-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 20px;
+        margin-bottom: 22px;
+      }
+
+      @media (max-width: 820px) {
+        .lobby-main-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .lobby-panel {
+        background: rgba(2, 6, 23, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 16px;
+        padding: 18px;
+      }
+
+      .panel-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: #94a3b8;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .quick-champ-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 520px) {
+        .quick-champ-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .quick-champ-card {
+        background: #0f172a;
+        border: 1.5px solid #1e293b;
+        border-radius: 12px;
+        padding: 10px 6px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+
+      .quick-champ-card:hover {
+        border-color: #475569;
+        transform: translateY(-2px);
+      }
+
+      .quick-champ-card.selected {
+        border-color: #facc15;
+        background: rgba(250, 204, 21, 0.1);
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.18);
+      }
+
+      .quick-champ-card canvas {
+        display: block;
+        margin: 0 auto 6px;
+        border-radius: 50%;
+        background: #060a12;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .team-toggle-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .team-choice {
+        padding: 12px;
+        border-radius: 12px;
+        border: 1.5px solid #1e293b;
+        background: #0f172a;
+        color: #94a3b8;
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.14s ease;
+      }
+
+      .team-choice.blue.active {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.2);
+        color: #93c5fd;
+      }
+
+      .team-choice.red.active {
+        border-color: #ef4444;
+        background: rgba(220, 38, 38, 0.2);
+        color: #fca5a5;
+      }
+
+      .roster-mini {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #0b1120;
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+
+      .nick-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .nick-input {
+        background: #090e1a;
+        border: 1px solid #334155;
+        color: #f8fafc;
+        padding: 9px 12px;
+        border-radius: 9px;
+        font-size: 14px;
+        outline: none;
+      }
+
+      .nick-input:focus {
+        border-color: #38bdf8;
+      }
+
+      .room-code-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: rgba(14, 165, 233, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin-bottom: 18px;
+      }
+
+      .room-code-pill {
+        font-family: monospace;
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: #38bdf8;
+        background: #060a12;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        padding: 6px 12px;
+        border-radius: 8px;
+        user-select: all;
+      }
+
+      .lobby-cta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .btn-play-huge {
+        background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 50%, #f59e0b 100%);
+        border: 1px solid #fde047;
+        color: #ffffff;
+        padding: 14px 34px;
+        font-size: 16px;
+        font-weight: 900;
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(14, 165, 233, 0.35);
+      }
+
+      .btn-play-huge:hover {
+        filter: brightness(1.08);
+        transform: translateY(-2px);
+      }
+
+      /* 2. 챔피언 선택 화면 */
+      #select-screen {
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 20px;
+        overflow-y: auto;
+        background: linear-gradient(180deg, #0b1324 0%, #060a12 100%);
+      }
+
+      .select-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 14px;
+        padding: 14px 20px;
+      }
+
+      .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .filter-btn {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #cbd5e1;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .filter-btn.active {
+        background: #2563eb;
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+
+      .select-body {
+        display: grid;
+        grid-template-columns: 1fr 310px;
+        gap: 18px;
+        margin: 16px 0;
+        flex: 1;
+        min-height: 300px;
+      }
+
+      @media (max-width: 860px) {
+        .select-body {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .champ-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        align-content: start;
+      }
+
+      .champ-tile {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 14px;
+        padding: 14px;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.14s ease, border-color 0.14s ease;
+      }
+
+      .champ-tile:hover {
+        transform: translateY(-2px);
+        border-color: #64748b;
+      }
+
+      .champ-tile.active {
+        border-color: #facc15;
+        background: rgba(250, 204, 21, 0.1);
+      }
+
+      .champ-badge {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        margin: 0 auto 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #090e1a;
+        border: 2px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+
+      .champ-detail {
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .select-bottom {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 14px;
+        padding: 14px 20px;
+      }
+
+      /* 3. 인게임 화면 */
+      #play-screen {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        background: #05080f;
+      }
+
+      #play-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        transition: filter 0.3s ease;
+      }
+
+      /* 전사 시 화면 회색조 필터 */
+      #play-canvas.dead-filter {
+        filter: grayscale(92%) brightness(0.66);
+      }
+
+      /* 전사 시 어둡고 붉은 비네트 */
+      .death-vignette {
+        display: none;
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 15;
+        background: radial-gradient(circle, rgba(15, 23, 42, 0.08) 40%, rgba(127, 29, 29, 0.62) 100%);
+      }
+
+      .death-vignette.active {
+        display: block;
+      }
+
+      /* 전사 중앙 DEATH 표시 */
+      .death-overlay {
+        display: none;
+        position: fixed;
+        top: 42%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 20;
+        pointer-events: none;
+        text-align: center;
+        padding: 18px 36px;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.84);
+        border: 1px solid rgba(248, 113, 113, 0.55);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.78);
+      }
+
+      .death-overlay.active {
+        display: block;
+        animation: pulseDeath 1.5s ease-in-out infinite;
+      }
+
+      .death-title {
+        font-size: 48px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        color: #f87171;
+        text-shadow: 0 0 22px rgba(239, 68, 68, 0.7);
+      }
+
+      .death-timer {
+        margin-top: 6px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+
+      @keyframes pulseDeath {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        50% { transform: translate(-50%, -50%) scale(1.03); }
+      }
+
+      /* 상단 HUD */
+      .top-hud {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        padding: 6px 12px;
+        border-radius: 14px;
+        backdrop-filter: blur(6px);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .top-hud.hud-hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, -18px);
+      }
+
+      /* 우측 상단 HUD/메뉴 숨기기 플로팅 토글 */
+      .hud-toggle-pill {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 25;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #e0f2fe;
+        padding: 6px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      }
+
+      /* 하단 HUD */
+      .bottom-hud {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12;
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        max-width: 98vw;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .bottom-hud.hud-hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 22px);
+      }
+
+      /* 하단 HUD */
+      .bottom-hud {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12;
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        max-width: 98vw;
+      }
+
+      .status-panel {
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 14px;
+        padding: 10px 14px;
+        min-width: 340px;
+      }
+
+      .hp-track {
+        width: 100%;
+        height: 18px;
+        background: #1e293b;
+        border-radius: 999px;
+        overflow: hidden;
+        position: relative;
+        margin: 6px 0 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .hp-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #16a34a, #22c55e);
+        transition: width 0.1s linear;
+      }
+
+      .hp-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      }
+
+      .skill-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .skill-btn {
+        position: relative;
+        width: 60px;
+        height: 54px;
+        border-radius: 10px;
+        background: #0b1220;
+        border: 1px solid #334155;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .skill-btn:hover {
+        border-color: #38bdf8;
+      }
+
+      .skill-btn.cd .skill-cd-mask {
+        display: flex;
+      }
+
+      .skill-cd-mask {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.8);
+        border-radius: 9px;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 900;
+        color: #38bdf8;
+      }
+
+      .minimap-wrap {
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 10px;
+        padding: 4px;
+      }
+
+      #minimap-canvas {
+        display: block;
+        width: 104px;
+        height: 104px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      /* 모달 및 토스트 */
+      .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: rgba(2, 6, 23, 0.74);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop.active {
+        display: flex;
+      }
+
+      .modal-box {
+        width: 100%;
+        max-width: 680px;
+        background: #0f172a;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 16px;
+        padding: 20px;
+      }
+
+      .shop-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 10px;
+        margin: 14px 0;
+      }
+
+      .shop-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .score-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 14px 0;
+      }
+
+      @media (max-width: 640px) {
+        .score-cols {
+          grid-template-columns: 1fr;
+        }
+        .bottom-hud {
+          flex-direction: column;
+          align-items: center;
+        }
+        .status-panel {
+          min-width: 290px;
+        }
+      }
+
+      .score-line {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: #0a101d;
+        margin-bottom: 6px;
+      }
+
+      .toast-stack {
+        position: fixed;
+        top: 66px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 40;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .toast-msg {
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #f8fafc;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      /* 인게임 채팅창 (상단 배치) */
+      .chat-box {
+        position: fixed;
+        top: 46px;
+        left: 10px;
+        z-index: 16;
+        width: 260px;
+        max-width: 68vw;
+        background: rgba(9, 14, 26, 0.84);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        padding: 7px 9px;
+        backdrop-filter: blur(5px);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .chat-box.chat-collapsed {
+        display: none;
+      }
+
+      /* 채팅 숨기기/열기 플로팅 버튼 */
+      .chat-toggle-pill {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 25;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: #f8fafc;
+        padding: 6px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      }
+
+      .chat-unread-dot {
+        display: none;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 900;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .chat-unread-dot.active {
+        display: inline-flex;
+      }
+
+      .chat-log {
+        height: 82px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        line-height: 1.35;
+        padding-right: 4px;
+        user-select: text;
+      }
+
+      .chat-log::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .chat-log::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.35);
+        border-radius: 999px;
+      }
+
+      .chat-line {
+        word-break: break-word;
+      }
+
+      .chat-input-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .chat-tabs {
+        display: flex;
+        gap: 4px;
+      }
+
+      .chat-tab {
+        flex: 1;
+        padding: 4px 6px;
+        border-radius: 7px;
+        border: 1px solid #334155;
+        background: rgba(15, 23, 42, 0.85);
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .chat-tab.active {
+        background: rgba(37, 99, 235, 0.35);
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+
+      .chat-input {
+        flex: 1;
+        min-width: 0;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid #334155;
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 6px 9px;
+        font-size: 12px;
+        outline: none;
+      }
+
+      .chat-input:focus {
+        border-color: #38bdf8;
+      }
+
+      @media (max-width: 960px) {
+        .chat-box {
+          top: 44px;
+          left: 10px;
+          width: 220px;
+        }
+        .chat-log {
+          height: 68px;
+        }
+        .top-hud {
+          top: 44px;
+          width: calc(100vw - 20px);
+          justify-content: center;
+          padding: 5px 8px;
+          gap: 6px;
+        }
+      }
+
+      /* 모바일 가상 조이스틱 & 터치 스킬 패드 (컴팩트 + 반투명 시야 확보) */
+      .touch-controls {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 13;
+        pointer-events: none;
+      }
+
+      .touch-controls.active {
+        display: block;
+      }
+
+      .joystick-zone {
+        position: fixed;
+        bottom: 18px;
+        left: 18px;
+        width: 102px;
+        height: 102px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.36);
+        border: 1.5px solid rgba(148, 163, 184, 0.32);
+        opacity: 0.62;
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      .joystick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 40px;
+        height: 40px;
+        margin: -20px 0 0 -20px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.85), rgba(2, 132, 199, 0.85));
+        border: 1.5px solid rgba(224, 242, 254, 0.85);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+
+      .touch-pad {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        width: 142px;
+        height: 142px;
+        opacity: 0.62;
+        pointer-events: none;
+        touch-action: none;
+      }
+
+      .touch-skill-btn {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+        background: rgba(15, 23, 42, 0.68);
+        color: #f8fafc;
+        font-weight: 900;
+        font-size: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+        touch-action: manipulation;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      }
+
+      .touch-skill-btn:active {
+        transform: scale(0.92);
+        opacity: 0.95;
+      }
+
+      .touch-skill-atk {
+        right: 2px;
+        bottom: 2px;
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, rgba(234, 88, 12, 0.85), rgba(194, 65, 12, 0.85));
+        border-color: rgba(253, 186, 116, 0.8);
+        font-size: 11px;
+      }
+
+      .touch-skill-q {
+        right: 68px;
+        bottom: 8px;
+        border-color: rgba(250, 204, 21, 0.75);
+        color: #fde047;
+      }
+
+      .touch-skill-e {
+        right: 62px;
+        bottom: 68px;
+        border-color: rgba(56, 189, 248, 0.75);
+        color: #7dd3fc;
+      }
+
+      .touch-skill-r {
+        right: 6px;
+        bottom: 70px;
+        border-color: rgba(248, 113, 113, 0.75);
+        color: #fca5a5;
+      }
+
+      @media (max-width: 960px) {
+        .bottom-hud {
+          bottom: 4px;
+          transform: translateX(-50%) scale(0.76);
+          transform-origin: bottom center;
+        }
+        .bottom-hud.hud-hidden {
+          transform: translate(-50%, 22px) scale(0.76);
+        }
+      }
+
+      .end-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: radial-gradient(circle at 50% 30%, rgba(30, 41, 59, 0.92), rgba(2, 6, 23, 0.96));
+        backdrop-filter: blur(8px);
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .end-backdrop.active {
+        display: flex;
+      }
+
+      .end-card {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(9, 14, 26, 0.98));
+        border: 2px solid rgba(250, 204, 21, 0.55);
+        border-radius: 22px;
+        padding: 32px 28px;
+        text-align: center;
+        max-width: 460px;
+        width: 100%;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+      }
+
+      .end-card.win {
+        border-color: rgba(250, 204, 21, 0.75);
+        box-shadow: 0 0 45px rgba(250, 204, 21, 0.22), 0 28px 70px rgba(0, 0, 0, 0.85);
+      }
+
+      .end-card.lose {
+        border-color: rgba(248, 113, 113, 0.75);
+        box-shadow: 0 0 45px rgba(239, 68, 68, 0.22), 0 28px 70px rgba(0, 0, 0, 0.85);
+      }
+
+      .end-badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+        background: rgba(148, 163, 184, 0.16);
+        color: #cbd5e1;
+      }
+
+      .end-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        background: rgba(2, 6, 23, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 22px;
+        font-size: 12px;
+      }
+
+      .end-stat-label {
+        color: #94a3b8;
+        margin-bottom: 4px;
+      }
+
+      .end-stat-val {
+        font-size: 15px;
+        font-weight: 900;
+        color: #f8fafc;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <!-- 1. 빠른 시작 5v5 로비 -->
+    <section id="lobby-screen" class="screen active">
+      <div class="lobby-box">
+        <div class="lobby-hero">
+          <div>
+            <div class="lobby-badge">SUMMONER'S RIFT · 5V5 ARENA</div>
+            <div class="lobby-title">소환사의 협곡 5v5</div>
+            <div class="lobby-sub">챔피언을 고르고 바로 출격하세요. 나머지 9명의 AI 팀원과 상대는 자동 편성됩니다.</div>
+          </div>
+          <div class="nick-group">
+            <input id="nick-input" class="nick-input" type="text" maxlength="14" value="소환사" placeholder="소환사명 입력" />
+            <button id="nick-save-btn" class="btn btn-sm" type="button">이름 저장</button>
+          </div>
+        </div>
+
+        <!-- 친구 초대 및 방 코드 입력 영역 -->
+        <div class="room-code-bar">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:800; color:#94a3b8;">내 방 코드:</span>
+            <span id="room-code-display" class="room-code-pill">RIFT77</span>
+            <button id="copy-room-btn" class="btn btn-sm" type="button">코드 복사</button>
+            <button id="new-room-btn" class="btn btn-sm" type="button">새 방 만들기</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <input id="join-code-input" class="nick-input" type="text" maxlength="8" placeholder="친구 방 코드 입력" style="width:145px; text-transform:uppercase; font-family:monospace; letter-spacing:1px;" />
+            <button id="join-room-btn" class="btn btn-sm btn-blue" type="button">방 입장</button>
+            <span id="mp-status-badge" style="font-size:11px; color:#38bdf8; font-weight:700; margin-left:4px;">● 온라인 연결 중</span>
+          </div>
+        </div>
+
+        <div class="lobby-main-grid">
+          <!-- 왼쪽: 챔피언 원클릭 선택 -->
+          <div class="lobby-panel">
+            <div class="panel-label">
+              <span>1. 내 챔피언 바로 선택</span>
+              <button id="to-select-btn" class="btn btn-sm" type="button">스킬 상세보기 →</button>
+            </div>
+            <div id="quick-champ-grid" class="quick-champ-grid"></div>
+          </div>
+
+          <!-- 오른쪽: 진영 및 매치 설정 -->
+          <div class="lobby-panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="panel-label">
+                <span>2. 진영 및 5:5 팀 구성</span>
+                <span style="color:#38bdf8;">10인 자동 매칭</span>
+              </div>
+              <div class="team-toggle-row">
+                <button id="pick-blue-btn" class="team-choice blue active" type="button">블루 팀 (좌하단)</button>
+                <button id="pick-red-btn" class="team-choice red" type="button">레드 팀 (우상단)</button>
+              </div>
+              <div class="roster-mini">
+                <span style="color:#94a3b8;">현재 인원</span>
+                <strong id="room-players-count" style="color:#38bdf8;">1명 접속 중 (나머지 9명 AI 자동)</strong>
+              </div>
+              <div class="roster-mini">
+                <span style="color:#94a3b8;">선택된 챔피언</span>
+                <strong id="lobby-selected-champ" style="color:#facc15;">가렌 (전사)</strong>
+              </div>
+              <div class="roster-mini">
+                <span style="color:#94a3b8;">조작 방식</span>
+                <strong style="color:#e2e8f0;">WASD 이동 · 좌클릭 평타 · Q/E/R 스킬</strong>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <button id="shuffle-bots-btn" class="btn btn-sm" type="button">AI 조합 다시 섞기</button>
+              <span id="bot-preview-txt" style="font-size:11px; color:#64748b;">AI 9명 자동 대기 완료</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-cta-bar">
+          <div style="font-size:13px; color:#94a3b8;">
+            <strong style="color:#f8fafc;">Q</strong> 공격 · <strong style="color:#38bdf8;">E</strong> 기동·보호막 · <strong style="color:#f87171;">R</strong> 궁극기
+          </div>
+          <button id="quick-start-btn" class="btn btn-play-huge" type="button">5:5 게임 바로 시작!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 챔피언 선택 -->
+    <section id="select-screen" class="screen">
+      <div class="select-top">
+        <div>
+          <h2 style="font-size:20px; font-weight:900;">챔피언 선택</h2>
+          <p style="font-size:12px; color:#94a3b8;">캐릭터별 고유 일반공격 모션과 3스킬을 확인하세요.</p>
+        </div>
+        <div class="filter-row" id="filter-row">
+          <button class="filter-btn active" data-role="ALL">전체</button>
+          <button class="filter-btn" data-role="전사">전사</button>
+          <button class="filter-btn" data-role="마법사">마법사</button>
+          <button class="filter-btn" data-role="원거리 딜러">원거리 딜러</button>
+          <button class="filter-btn" data-role="암살자">암살자</button>
+          <button class="filter-btn" data-role="탱커/서포터">탱커/서포터</button>
+        </div>
+      </div>
+
+      <div class="select-body">
+        <div id="champ-list" class="champ-list"></div>
+
+        <div class="champ-detail">
+          <div>
+            <div style="font-size:12px; color:#94a3b8;">선택된 챔피언</div>
+            <div id="detail-name" style="font-size:22px; font-weight:900; margin-top:4px;">가렌</div>
+            <div id="detail-role" style="font-size:13px; color:#60a5fa; margin-bottom:10px;">전사 · 근접</div>
+            <p id="detail-desc" style="font-size:13px; color:#cbd5e1; line-height:1.5; margin-bottom:12px;"></p>
+            <div style="font-size:12px; color:#e2e8f0; display:flex; flex-direction:column; gap:6px; background:#0a101d; padding:12px; border-radius:10px;">
+              <div><strong style="color:#facc15;">[Q] 공격기:</strong> <span id="detail-q"></span></div>
+              <div><strong style="color:#38bdf8;">[E] 기동·방어:</strong> <span id="detail-e"></span></div>
+              <div><strong style="color:#f87171;">[R] 궁극기:</strong> <span id="detail-r"></span></div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:#94a3b8; margin-top:12px;">
+            이동: WASD · 일반공격: 마우스 좌클릭 · 스킬: Q / E / R · 귀환: B · 상점: P
+          </div>
+        </div>
+      </div>
+
+      <div class="select-bottom">
+        <button id="back-lobby-btn" class="btn">← 로비로</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="picked-label" style="font-size:13px; font-weight:700; color:#facc15;">선택: 가렌</span>
+          <button id="start-game-btn" class="btn btn-gold">5:5 게임 시작!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 인게임 전투 -->
+    <section id="play-screen" class="screen">
+      <canvas id="play-canvas"></canvas>
+
+      <!-- 전사 연출 -->
+      <div id="death-vignette" class="death-vignette"></div>
+      <div id="death-overlay" class="death-overlay">
+        <div class="death-title">DEATH</div>
+        <div id="death-timer" class="death-timer">부활까지 4.0초</div>
+      </div>
+
+      <!-- 시야 확보용 채팅/메뉴 숨기기 플로팅 버튼 -->
+      <button id="chat-toggle-btn" class="chat-toggle-pill" type="button">
+        <span id="chat-toggle-label">채팅 숨기기</span>
+        <span id="chat-unread-badge" class="chat-unread-dot">0</span>
+      </button>
+      <button id="hud-toggle-btn" class="hud-toggle-pill" type="button">메뉴 숨기기</button>
+
+      <!-- 상단 HUD -->
+      <div id="top-hud" class="top-hud">
+        <span style="color:#60a5fa; font-weight:900;" id="hud-blue">블루 0</span>
+        <span style="color:#64748b;">vs</span>
+        <span style="color:#f87171; font-weight:900;" id="hud-red">레드 0</span>
+        <span style="color:#94a3b8; font-size:12px;" id="hud-time">00:00</span>
+        <span style="color:#facc15; font-size:12px; font-weight:800;" id="hud-gold">1,600G</span>
+        <button id="pad-toggle-btn" class="btn btn-sm">패드: 자동</button>
+        <button id="shop-open-btn" class="btn btn-sm btn-gold">상점 (P)</button>
+        <button id="score-open-btn" class="btn btn-sm">점수 (Tab)</button>
+        <button id="recall-action-btn" class="btn btn-sm">귀환 (B)</button>
+        <button id="leave-game-btn" class="btn btn-sm btn-red">나가기</button>
+      </div>
+
+      <!-- 하단 HUD -->
+      <div id="bottom-hud" class="bottom-hud">
+        <div class="status-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+            <span><strong id="hud-cname">가렌</strong> <span style="color:#94a3b8;" id="hud-lv">Lv.1</span></span>
+            <span style="color:#94a3b8; font-size:12px;" id="hud-kda">0 / 0 / 0</span>
+          </div>
+
+          <div class="hp-track">
+            <div id="hud-hp-fill" class="hp-fill"></div>
+            <div id="hud-hp-label" class="hp-label">1450 / 1450</div>
+          </div>
+
+          <div class="skill-bar">
+            <button id="btn-q" class="skill-btn" type="button">
+              <span style="font-size:11px; font-weight:900; color:#facc15;">Q</span>
+              <span style="font-size:11px; font-weight:700;" id="lbl-q">공격</span>
+              <div class="skill-cd-mask" id="cd-q"></div>
+            </button>
+            <button id="btn-e" class="skill-btn" type="button" style="width:72px;">
+              <span style="font-size:10px; font-weight:900; color:#38bdf8;">E</span>
+              <span style="font-size:11px; font-weight:700;" id="lbl-e">기동</span>
+              <div class="skill-cd-mask" id="cd-e"></div>
+            </button>
+            <button id="btn-r" class="skill-btn" type="button">
+              <span style="font-size:11px; font-weight:900; color:#f87171;">R</span>
+              <span style="font-size:11px; font-weight:700;" id="lbl-r">궁극기</span>
+              <div class="skill-cd-mask" id="cd-r"></div>
+            </button>
+            <button id="btn-atk" class="skill-btn" type="button" style="width:82px;">
+              <span style="font-size:10px; font-weight:900; color:#fb923c;">클릭/Space</span>
+              <span style="font-size:11px; font-weight:700;">일반공격</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="104" height="104"></canvas>
+        </div>
+      </div>
+
+      <!-- 좌측 상단 인게임 채팅 -->
+      <div class="chat-box" id="chat-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span style="font-size:11px; font-weight:800; color:#60a5fa;">방 · 팀 채팅</span>
+          <button id="chat-min-btn" class="btn btn-sm" type="button" style="padding:3px 7px; font-size:11px;">접기</button>
+        </div>
+        <div id="chat-log" class="chat-log"></div>
+        <div class="chat-input-row">
+          <input id="chat-input" class="chat-input" type="text" maxlength="60" placeholder="Enter키로 채팅 입력..." />
+          <button id="chat-send-btn" class="btn btn-sm btn-blue" type="button">전송</button>
+        </div>
+      </div>
+
+      <!-- 모바일 터치 조이스틱 (하단 스킬바 버튼은 터치/클릭 공용 사용) -->
+      <div id="touch-controls" class="touch-controls">
+        <div id="joystick-zone" class="joystick-zone" aria-label="이동 조이스틱">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 상점 모달 -->
+    <div id="shop-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:18px; font-weight:900;">아이템 상점 <span id="shop-gold" style="color:#facc15; font-size:14px;"></span></h3>
+          <button id="shop-close-btn" class="btn btn-sm">닫기 (P)</button>
+        </div>
+        <div id="shop-list" class="shop-list"></div>
+        <div id="shop-owned" style="font-size:12px; color:#94a3b8;">보유 아이템: 없음</div>
+      </div>
+    </div>
+
+    <!-- 점수판 모달 -->
+    <div id="score-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:18px; font-weight:900;">5v5 점수판</h3>
+          <button id="score-close-btn" class="btn btn-sm">닫기 (Tab)</button>
+        </div>
+        <div class="score-cols">
+          <div>
+            <div style="color:#60a5fa; font-weight:800; margin-bottom:6px;">블루 팀</div>
+            <div id="score-blue-list"></div>
+          </div>
+          <div>
+            <div style="color:#f87171; font-weight:800; margin-bottom:6px;">레드 팀</div>
+            <div id="score-red-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 종료 모달 -->
+    <div id="end-modal" class="end-backdrop">
+      <div id="end-card" class="end-card win">
+        <div id="end-badge" class="end-badge">MATCH RESULT</div>
+        <div id="end-title" style="font-size:38px; font-weight:900; letter-spacing:3px; color:#facc15; margin-bottom:8px;">VICTORY</div>
+        <p id="end-desc" style="font-size:14px; color:#cbd5e1; margin-bottom:18px;">적 넥서스를 파괴했습니다!</p>
+        <div class="end-stats">
+          <div>
+            <div class="end-stat-label">진행 시간</div>
+            <div id="end-time" class="end-stat-val">00:00</div>
+          </div>
+          <div>
+            <div class="end-stat-label">내 K / D</div>
+            <div id="end-kda" class="end-stat-val">0 / 0</div>
+          </div>
+          <div>
+            <div class="end-stat-label">팀 킬 스코어</div>
+            <div id="end-score" class="end-stat-val">0 : 0</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:center; gap:10px;">
+          <button id="retry-btn" class="btn btn-blue" type="button">다시 하기</button>
+          <button id="lobby-return-btn" class="btn" type="button">로비로</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+      /**
+       * 챔피언 및 아이템 데이터
+       */
+      const CHAMPS = [
+        {
+          id: 'garen', name: '가렌', role: '전사', type: 'melee', motion: 'sword',
+          color: '#3b82f6', hp: 1450, atk: 135, speed: 262, range: 145, cd: 0.6,
+          desc: '대검 휘두르기와 회전 공격으로 선봉에 서는 근접 전사입니다.',
+          qName: '심판 회전', qCd: 4.0, qDesc: '주변 적에게 강력한 회전 베기 피해를 줍니다.',
+          eName: '용기 돌진', eCd: 5.5, eDesc: '전방으로 돌진하며 보호막과 이동속도를 얻습니다.',
+          rName: '정의의 검', rCd: 12.0, rDesc: '목표 지점에 거대한 정의의 검을 내리꽂아 광역 폭딜을 넣습니다.'
+        },
+        {
+          id: 'ahri', name: '아리', role: '마법사', type: 'ranged', motion: 'orb',
+          color: '#ec4899', hp: 1200, atk: 128, speed: 266, range: 350, cd: 0.56,
+          desc: '여우 구슬 투척과 민첩한 돌진기를 갖춘 원거리 마법사입니다.',
+          qName: '현혹 구슬', qCd: 3.8, qDesc: '관통하는 마법 구슬을 발사합니다.',
+          eName: '혼령 질주', eCd: 5.0, eDesc: '커서 방향으로 대시하며 체력을 회복합니다.',
+          rName: '매혹 폭풍', rCd: 11.5, rDesc: '광역 폭발 탄환을 날려 큰 피해를 줍니다.'
+        },
+        {
+          id: 'ashe', name: '애쉬', role: '원거리 딜러', type: 'ranged', motion: 'arrow',
+          color: '#06b6d4', hp: 1180, atk: 140, speed: 260, range: 385, cd: 0.52,
+          desc: '서리 화살과 다발 사격으로 원거리에서 적을 제압합니다.',
+          qName: '일제 사격', qCd: 4.0, qDesc: '부채꼴 5발 화살을 연사합니다.',
+          eName: '후퇴 도약', eCd: 5.5, eDesc: '빠르게 몸을 날리며 이동속도를 높입니다.',
+          rName: '수정 화살', rCd: 12.0, rDesc: '초거대 수정 화살로 광역 폭발 피해를 줍니다.'
+        },
+        {
+          id: 'zed', name: '제드', role: '암살자', type: 'ranged', motion: 'shuriken',
+          color: '#a855f7', hp: 1240, atk: 142, speed: 275, range: 260, cd: 0.54,
+          desc: '회전 표창과 그림자 이동으로 적진을 파고드는 암살자입니다.',
+          qName: '예리한 표창', qCd: 3.6, qDesc: '관통 표창을 직선으로 던집니다.',
+          eName: '그림자 돌진', eCd: 4.8, eDesc: '커서 방향으로 빠르게 돌진합니다.',
+          rName: '죽음의 표식', rCd: 12.0, rDesc: '대상 일대에 표창 폭발을 일으킵니다.'
+        },
+        {
+          id: 'lux', name: '럭스', role: '마법사', type: 'ranged', motion: 'light',
+          color: '#eab308', hp: 1220, atk: 132, speed: 260, range: 365, cd: 0.58,
+          desc: '빛의 탄환과 보호막, 최후의 섬광 궁극기를 사용합니다.',
+          qName: '빛의 구슬', qCd: 4.0, qDesc: '빛의 구슬을 발사해 광역 피해를 줍니다.',
+          eName: '프리즘 보호막', eCd: 5.5, eDesc: '강력한 보호막을 두르고 체력을 회복합니다.',
+          rName: '최후의 섬광', rCd: 12.0, rDesc: '거대한 빛의 폭발로 주변 적을 강타합니다.'
+        },
+        {
+          id: 'darius', name: '다리우스', role: '전사', type: 'melee', motion: 'axe',
+          color: '#ef4444', hp: 1480, atk: 145, speed: 262, range: 155, cd: 0.62,
+          desc: '거대 도끼 내려찍기와 처형 궁극기를 지닌 근접 전사입니다.',
+          qName: '학살의 도끼', qCd: 4.2, qDesc: '거대 도끼를 크게 휘둘러 광역 피해를 줍니다.',
+          eName: '무자비 돌진', eCd: 5.5, eDesc: '돌진하며 체력을 회복하고 이속이 빨라집니다.',
+          rName: '녹서스 단두대', rCd: 12.0, rDesc: '목표 지점에 도끼를 내리꽂아 초강력 피해를 줍니다.'
+        },
+        {
+          id: 'jinx', name: '징크스', role: '원거리 딜러', type: 'ranged', motion: 'rocket',
+          color: '#f43f5e', hp: 1180, atk: 138, speed: 262, range: 375, cd: 0.5,
+          desc: '로켓 탄환과 빠른 공격 속도로 전장을 휩쓰는 딜러입니다.',
+          qName: '지그재그 로켓', qCd: 3.8, qDesc: '폭발성 로켓을 발사합니다.',
+          eName: '신난다 질주', eCd: 5.5, eDesc: '이동속도가 크게 빨라지며 보호막을 얻습니다.',
+          rName: '초강력 로켓', rCd: 12.0, rDesc: '거대 폭발 로켓으로 넓은 범위를 초토화합니다.'
+        },
+        {
+          id: 'leona', name: '레오나', role: '탱커/서포터', type: 'melee', motion: 'shield',
+          color: '#f59e0b', hp: 1580, atk: 120, speed: 258, range: 145, cd: 0.64,
+          desc: '방패 강타와 단단한 체력·보호막을 갖춘 탱커입니다.',
+          qName: '여명의 방패타', qCd: 4.0, qDesc: '방패로 강하게 내리쳐 주변 적에게 피해를 줍니다.',
+          eName: '천공의 돌진', eCd: 5.2, eDesc: '방패를 들고 돌진하며 두터운 보호막을 얻습니다.',
+          rName: '태양의 폭발', rCd: 12.0, rDesc: '하늘에서 태양 폭발을 일으켜 광역 피해를 줍니다.'
+        }
+      ];
+
+      const ITEMS = [
+        { id: 'sword', name: '롱소드', cost: 450, atk: 38, hp: 0, speed: 0, desc: '공격력 +38' },
+        { id: 'ruby', name: '루비 수정', cost: 450, atk: 0, hp: 350, speed: 0, desc: '최대 체력 +350' },
+        { id: 'boots', name: '신속의 장화', cost: 500, atk: 12, hp: 120, speed: 38, desc: '이속 +38, 공격력 +12' },
+        { id: 'bf', name: 'B.F. 대검', cost: 900, atk: 80, hp: 160, speed: 0, desc: '공격력 +80, 체력 +160' },
+        { id: 'warmog', name: '워모그 갑옷', cost: 950, atk: 25, hp: 700, speed: 20, desc: '최대 체력 +700, 이속 +20' },
+        { id: 'trinity', name: '삼위일체', cost: 1350, atk: 100, hp: 500, speed: 45, desc: '공격력 +100, 체력 +500, 이속 +45' }
+      ];
+
+      /**
+       * 방 로비 및 전투 상태
+       */
+      function makeRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+
+      const mp = {
+        db: null,
+        auth: null,
+        user: null,
+        uid: 'local-' + Math.random().toString(36).slice(2, 9),
+        appId: typeof __app_id !== 'undefined' ? __app_id : 'default-app-id',
+        unsubRoom: null,
+        unsubChat: null,
+        members: {},
+        seenChats: new Set(),
+        syncTimer: 0
+      };
+
+      const lobby = {
+        nick: '소환사',
+        roomCode: makeRoomCode(),
+        myTeam: 'blue',
+        myIdx: 0,
+        champId: 'garen',
+        role: 'ALL',
+        blue: Array.from({ length: 5 }, (_, i) =>
+          i === 0 ? { type: 'human', name: '소환사', champId: 'garen' } : { type: 'empty', name: '빈 슬롯', champId: null }
+        ),
+        red: Array.from({ length: 5 }, () => ({ type: 'empty', name: '빈 슬롯', champId: null }))
+      };
+
+      const state = {
+        running: false,
+        ended: false,
+        elapsed: 0,
+        blueKills: 0,
+        redKills: 0,
+        world: 3200,
+        cam: { x: 0, y: 0 },
+        keys: {},
+        mouse: { sx: 0, sy: 0, wx: 0, wy: 0 },
+        joy: { active: false, id: null, dx: 0, dy: 0 },
+        padOverride: null,
+        chatCollapsed: false,
+        hudHidden: false,
+        unreadChatCount: 0,
+        champs: [],
+        minions: [],
+        structs: [],
+        projs: [],
+        fx: [],
+        waveTimer: 0,
+        respawns: new Map()
+      };
+
+      function toast(msg, ms = 2200) {
+        const stack = document.getElementById('toast-stack');
+        if (!stack) return;
+        const el = document.createElement('div');
+        el.className = 'toast-msg';
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, ms);
+      }
+
+      function addChatMessage(sender, text, tag = 'all', team = 'blue') {
+        const log = document.getElementById('chat-log');
+        if (!log) return;
+        const line = document.createElement('div');
+        line.className = 'chat-line';
+        const nameColor = tag === 'sys' ? '#facc15' : team === 'blue' ? '#60a5fa' : '#f87171';
+        const prefix = tag === 'sys'
+          ? '[시스템]'
+          : `[${team === 'blue' ? '블루' : '레드'}] ${sender}:`;
+        line.innerHTML = `<strong style="color:${nameColor};">${prefix}</strong> <span style="color:#f1f5f9;">${text.replace(/</g, '&lt;')}</span>`;
+        log.appendChild(line);
+        while (log.children.length > 40) log.removeChild(log.firstChild);
+        log.scrollTop = log.scrollHeight;
+
+        if (state.chatCollapsed) {
+          state.unreadChatCount = Math.min(99, (state.unreadChatCount || 0) + 1);
+          updateChatToggleUI();
+        }
+      }
+
+      function isMobileView() {
+        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 960;
+      }
+
+      function updateChatToggleUI() {
+        const box = document.getElementById('chat-box');
+        const lbl = document.getElementById('chat-toggle-label');
+        const badge = document.getElementById('chat-unread-badge');
+        if (box) box.classList.toggle('chat-collapsed', Boolean(state.chatCollapsed));
+        if (lbl) lbl.textContent = state.chatCollapsed ? '채팅 열기' : '채팅 숨기기';
+        if (badge) {
+          if (state.chatCollapsed && state.unreadChatCount > 0) {
+            badge.textContent = state.unreadChatCount > 9 ? '9+' : String(state.unreadChatCount);
+            badge.classList.add('active');
+          } else {
+            badge.classList.remove('active');
+          }
+        }
+      }
+
+      function updateHudToggleUI() {
+        const topHud = document.getElementById('top-hud');
+        const bottomHud = document.getElementById('bottom-hud');
+        const btn = document.getElementById('hud-toggle-btn');
+        if (topHud) topHud.classList.toggle('hud-hidden', Boolean(state.hudHidden));
+        if (bottomHud) bottomHud.classList.toggle('hud-hidden', Boolean(state.hudHidden));
+        if (btn) btn.textContent = state.hudHidden ? '메뉴 열기' : '메뉴 숨기기';
+      }
+
+      function sendPlayerChat() {
+        const input = document.getElementById('chat-input');
+        if (!input) return;
+        const msg = input.value.trim();
+        input.value = '';
+        input.blur();
+        if (!msg) return;
+
+        const me = getMe();
+        const sender = me ? `${me.champName}(${me.name})` : lobby.nick;
+        const myTeam = me ? me.team : lobby.myTeam;
+        addChatMessage(sender, msg, 'all', myTeam);
+        broadcastChat(sender, msg, myTeam);
+
+        const bots = state.champs.filter((c) => !c.isPlayer && !c.isRemoteHuman);
+        if (bots.length > 0 && Math.random() < 0.65) {
+          const bot = bots[Math.floor(Math.random() * bots.length)];
+          const replies = bot.team === myTeam
+            ? ['ㅇㅋ 같이 밀자!', '내가 앞에서 탱킹할게', '궁 쿨 돌았음 한타 ㄱㄱ', '나이스 플레이!']
+            : ['미드 한타 열자 ㅋㅋ', '포탑 먼저 깬다~', '방심하지 마라!', '이번 판 우리가 이긴다'];
+          setTimeout(() => {
+            if (state.running && !state.ended) {
+              addChatMessage(`${bot.champName}(${bot.name})`, replies[Math.floor(Math.random() * replies.length)], 'all', bot.team);
+            }
+          }, 700 + Math.random() * 900);
+        }
+      }
+
+      async function initMultiplayer() {
+        const badge = document.getElementById('mp-status-badge');
+        try {
+          if (typeof __firebase_config === 'undefined') {
+            if (badge) badge.textContent = '● 로컬 방 코드 모드';
+            return;
+          }
+          const cfg = JSON.parse(__firebase_config);
+          const app = initializeApp(cfg);
+          mp.auth = getAuth(app);
+          mp.db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(mp.auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(mp.auth);
+          }
+          mp.user = mp.auth.currentUser;
+          if (mp.user) mp.uid = mp.user.uid;
+          if (badge) badge.textContent = '● 멀티플레이 준비 완료';
+          await joinOrCreateRoom(lobby.roomCode, true);
+        } catch (err) {
+          console.error(err);
+          if (badge) badge.textContent = '● 오프라인 대기';
+        }
+      }
+
+      function getRoomDocRef(code) {
+        return doc(mp.db, 'artifacts', mp.appId, 'public', 'data', 'moba_rooms', code);
+      }
+
+      function getRoomChatColRef(code) {
+        return collection(mp.db, 'artifacts', mp.appId, 'public', 'data', `moba_chat_${code}`);
+      }
+
+      async function syncMyMemberState(extra = {}) {
+        if (!mp.db || !mp.user || !lobby.roomCode) return;
+        try {
+          const ref = getRoomDocRef(lobby.roomCode);
+          const rawPayload = {
+            uid: mp.uid,
+            name: lobby.nick || '소환사',
+            team: lobby.myTeam || 'blue',
+            champId: lobby.champId || 'garen',
+            updatedAt: Date.now(),
+            ...extra,
+            dead: Boolean(extra.dead)
+          };
+          const payload = Object.fromEntries(
+            Object.entries(rawPayload).filter(([, v]) => v !== undefined)
+          );
+          await setDoc(ref, {
+            code: String(lobby.roomCode),
+            members: { [String(mp.uid)]: payload }
+          }, { merge: true });
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      async function broadcastChat(sender, text, team) {
+        if (!mp.db || !mp.user || !lobby.roomCode) return;
+        try {
+          const msgId = `${mp.uid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          mp.seenChats.add(msgId);
+          await addDoc(getRoomChatColRef(lobby.roomCode), {
+            msgId,
+            uid: mp.uid,
+            sender,
+            text,
+            team,
+            createdAt: Date.now()
+          });
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      async function joinOrCreateRoom(rawCode, isCreate = false) {
+        const code = (rawCode || '').trim().toUpperCase();
+        if (!code || code.length < 4) {
+          toast('4~8자리 방 코드를 입력하세요.');
+          return;
+        }
+
+        if (mp.unsubRoom) { mp.unsubRoom(); mp.unsubRoom = null; }
+        if (mp.unsubChat) { mp.unsubChat(); mp.unsubChat = null; }
+        mp.members = {};
+        mp.seenChats.clear();
+        lobby.roomCode = code;
+        renderLobby();
+
+        if (!mp.db || !mp.user) {
+          toast(`방 코드 [${code}] 설정 완료!`);
+          return;
+        }
+
+        try {
+          const ref = getRoomDocRef(code);
+          if (!isCreate) {
+            const snap = await getDoc(ref);
+            if (!snap.exists()) {
+              toast(`방 코드 [${code}]를 찾을 수 없어 새로 생성합니다.`);
+            } else {
+              toast(`방 [${code}]에 입장했습니다!`);
+            }
+          }
+
+          await syncMyMemberState({ started: false });
+
+          mp.unsubRoom = onSnapshot(ref, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data() || {};
+            const members = data.members || {};
+            const now = Date.now();
+            const activeMembers = {};
+            Object.entries(members).forEach(([k, v]) => {
+              if (v && (!v.updatedAt || now - v.updatedAt < 45000)) {
+                activeMembers[k] = v;
+              }
+            });
+            mp.members = activeMembers;
+            autoSetupMatchRoster();
+            renderLobby();
+
+            if (data.matchStarted && !state.running && data.matchSeed && data.matchSeed !== state.lastSeed) {
+              state.lastSeed = data.matchSeed;
+              startPlay(true);
+            }
+
+            if (state.running && !state.ended) {
+              Object.entries(activeMembers).forEach(([uid, m]) => {
+                if (uid === mp.uid) return;
+                const ch = state.champs.find((c) => c.ownerUid === uid);
+                if (ch && Number.isFinite(m.x) && Number.isFinite(m.y)) {
+                  ch.x += (m.x - ch.x) * 0.45;
+                  ch.y += (m.y - ch.y) * 0.45;
+                  if (Number.isFinite(m.angle)) ch.angle = m.angle;
+                  if (Number.isFinite(m.hp)) ch.hp = m.hp;
+                  if (typeof m.dead === 'boolean') ch.dead = m.dead;
+                }
+              });
+            }
+          }, (err) => console.error(err));
+
+          mp.unsubChat = onSnapshot(getRoomChatColRef(code), (snap) => {
+            snap.docChanges().forEach((chg) => {
+              if (chg.type !== 'added') return;
+              const d = chg.doc.data();
+              if (!d || !d.msgId || mp.seenChats.has(d.msgId)) return;
+              mp.seenChats.add(d.msgId);
+              if (d.uid !== mp.uid) {
+                addChatMessage(d.sender || '친구', d.text || '', 'all', d.team || 'blue');
+              }
+            });
+          }, (err) => console.error(err));
+        } catch (e) {
+          console.error(e);
+          toast('방 연결 중 문제가 발생했습니다.');
+        }
+      }
+
+      function showScreen(id) {
+        document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active');
+        if (id === 'play-screen') syncCanvasSize();
+      }
+
+      function renderLobby() {
+        document.getElementById('nick-input').value = lobby.nick;
+        const codeDisp = document.getElementById('room-code-display');
+        if (codeDisp) codeDisp.textContent = lobby.roomCode;
+
+        const humanList = Object.values(mp.members || {});
+        const humanCount = Math.max(1, humanList.length);
+        const countEl = document.getElementById('room-players-count');
+        if (countEl) {
+          const names = humanList.map((m) => m.name).filter(Boolean).join(', ');
+          countEl.textContent = names
+            ? `${humanCount}명 접속 중 (${names}) + AI ${10 - humanCount}명`
+            : `1명 접속 중 (나머지 9명 AI 자동)`;
+        }
+
+        const cur = CHAMPS.find((c) => c.id === lobby.champId) || CHAMPS[0];
+        const selLbl = document.getElementById('lobby-selected-champ');
+        if (selLbl) selLbl.textContent = `${cur.name} (${cur.role})`;
+
+        const blueBtn = document.getElementById('pick-blue-btn');
+        const redBtn = document.getElementById('pick-red-btn');
+        if (blueBtn && redBtn) {
+          blueBtn.classList.toggle('active', lobby.myTeam === 'blue');
+          redBtn.classList.toggle('active', lobby.myTeam === 'red');
+        }
+
+        const grid = document.getElementById('quick-champ-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CHAMPS.forEach((ch) => {
+          const card = document.createElement('div');
+          card.className = `quick-champ-card ${lobby.champId === ch.id ? 'selected' : ''}`;
+          card.innerHTML = `
+            <canvas width="52" height="52"></canvas>
+            <div style="font-size:13px; font-weight:800; color:#f8fafc;">${ch.name}</div>
+            <div style="font-size:10px; color:#94a3b8;">${ch.role}</div>
+          `;
+          const pCtx = card.querySelector('canvas')?.getContext('2d');
+          if (pCtx) {
+            drawChampVisual(pCtx, {
+              champId: ch.id,
+              color: ch.color,
+              motion: ch.motion,
+              x: 26,
+              y: 28,
+              radius: 14,
+              angle: -0.35,
+              swingTimer: 0,
+              hitFlash: 0,
+              team: lobby.myTeam,
+              isPlayer: false
+            });
+          }
+          card.addEventListener('click', () => {
+            lobby.champId = ch.id;
+            const myList = lobby.myTeam === 'blue' ? lobby.blue : lobby.red;
+            if (myList[lobby.myIdx]) myList[lobby.myIdx].champId = ch.id;
+            syncMyMemberState();
+            renderLobby();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function autoSetupMatchRoster() {
+        const botNames = ['봇_아리', '봇_가렌', '봇_애쉬', '봇_제드', '봇_럭스', '봇_다리우스', '봇_징크스', '봇_레오나', '봇_협곡'];
+        const pool = [...CHAMPS].sort(() => Math.random() - 0.5);
+        let bIdx = 0;
+
+        const humans = Object.entries(mp.members || {}).map(([uid, m]) => ({
+          uid,
+          name: m.name || '친구',
+          team: m.team === 'red' ? 'red' : 'blue',
+          champId: m.champId || 'garen',
+          isMe: uid === mp.uid
+        }));
+
+        if (!humans.some((h) => h.isMe)) {
+          humans.unshift({
+            uid: mp.uid,
+            name: lobby.nick,
+            team: lobby.myTeam,
+            champId: lobby.champId,
+            isMe: true
+          });
+        }
+
+        ['blue', 'red'].forEach((team) => {
+          const list = team === 'blue' ? lobby.blue : lobby.red;
+          const teamHumans = humans.filter((h) => h.team === team);
+          for (let i = 0; i < 5; i++) {
+            if (teamHumans[i]) {
+              const h = teamHumans[i];
+              list[i] = {
+                type: 'human',
+                uid: h.uid,
+                isMe: h.isMe,
+                name: h.name,
+                champId: h.champId
+              };
+              if (h.isMe) {
+                lobby.myTeam = team;
+                lobby.myIdx = i;
+              }
+            } else {
+              const ch = pool[bIdx % pool.length];
+              list[i] = { type: 'bot', name: botNames[bIdx % botNames.length], champId: ch.id };
+              bIdx++;
+            }
+          }
+        });
+      }
+
+      function moveSlot(team, idx) {
+        if (lobby.myTeam === team && lobby.myIdx === idx) return;
+        lobby.myTeam = team;
+        lobby.myIdx = idx;
+        autoSetupMatchRoster();
+        syncMyMemberState();
+        renderLobby();
+      }
+
+      function fillBots() {
+        autoSetupMatchRoster();
+        renderLobby();
+      }
+
+      function renderSelect() {
+        const listEl = document.getElementById('champ-list');
+        listEl.innerHTML = '';
+        const filtered = lobby.role === 'ALL' ? CHAMPS : CHAMPS.filter((c) => c.role === lobby.role);
+
+        filtered.forEach((ch) => {
+          const tile = document.createElement('div');
+          tile.className = `champ-tile ${lobby.champId === ch.id ? 'active' : ''}`;
+          tile.innerHTML = `
+            <div class="champ-badge" style="border-color:${ch.color};">
+              <canvas width="64" height="64"></canvas>
+            </div>
+            <div style="font-size:15px; font-weight:800;">${ch.name}</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:3px;">${ch.role}</div>
+          `;
+          const pCtx = tile.querySelector('canvas')?.getContext('2d');
+          if (pCtx) {
+            drawChampVisual(pCtx, {
+              champId: ch.id,
+              color: ch.color,
+              motion: ch.motion,
+              x: 32,
+              y: 34,
+              radius: 17,
+              angle: -0.35,
+              swingTimer: 0,
+              hitFlash: 0,
+              team: 'blue',
+              isPlayer: false
+            });
+          }
+          tile.addEventListener('click', () => {
+            lobby.champId = ch.id;
+            const myList = lobby.myTeam === 'blue' ? lobby.blue : lobby.red;
+            if (myList[lobby.myIdx]) myList[lobby.myIdx].champId = ch.id;
+            renderSelect();
+          });
+          listEl.appendChild(tile);
+        });
+
+        const cur = CHAMPS.find((c) => c.id === lobby.champId) || CHAMPS[0];
+        document.getElementById('detail-name').textContent = cur.name;
+        document.getElementById('detail-role').textContent = `${cur.role} · ${cur.type === 'melee' ? '근접' : '원거리'}`;
+        document.getElementById('detail-desc').textContent = cur.desc;
+        document.getElementById('detail-q').textContent = `${cur.qName} (${cur.qCd}s) - ${cur.qDesc}`;
+        document.getElementById('detail-e').textContent = `${cur.eName} (${cur.eCd}s) - ${cur.eDesc}`;
+        document.getElementById('detail-r').textContent = `${cur.rName} (${cur.rCd}s) - ${cur.rDesc}`;
+        document.getElementById('picked-label').textContent = `선택: ${cur.name}`;
+      }
+
+      function buildStructures() {
+        const s = state.world;
+        const out = [];
+        const add = (team, x, y, isNexus, isInhib) => {
+          out.push({
+            team, x, y,
+            radius: isNexus ? 58 : isInhib ? 38 : 34,
+            hp: isNexus ? 5200 : isInhib ? 2600 : 2200,
+            maxHp: isNexus ? 5200 : isInhib ? 2600 : 2200,
+            atk: 105,
+            range: 340,
+            atkCd: 0,
+            isNexus,
+            isInhib,
+            alive: true
+          });
+        };
+
+        add('blue', 340, s - 340, true, false);
+        add('blue', 720, s - 720, false, true);
+        add('blue', 1120, s - 1120, false, false);
+        add('blue', 420, s - 1450, false, false);
+        add('blue', 1450, s - 420, false, false);
+
+        add('red', s - 340, 340, true, false);
+        add('red', s - 720, 720, false, true);
+        add('red', s - 1120, 1120, false, false);
+        add('red', s - 1450, 420, false, false);
+        add('red', s - 420, 1450, false, false);
+        return out;
+      }
+
+      function buildChamp(team, idx, name, champId, isPlayer) {
+        const tpl = CHAMPS.find((c) => c.id === champId) || CHAMPS[0];
+        const sp =
+          team === 'blue'
+            ? { x: 460 + (idx % 3) * 65, y: state.world - 460 - Math.floor(idx / 3) * 65 }
+            : { x: state.world - 460 - (idx % 3) * 65, y: 460 + Math.floor(idx / 3) * 65 };
+
+        return {
+          id: `${team}-${idx}`,
+          team,
+          idx,
+          name,
+          isPlayer,
+          champId: tpl.id,
+          champName: tpl.name,
+          role: tpl.role,
+          type: tpl.type,
+          motion: tpl.motion,
+          color: tpl.color,
+          x: sp.x,
+          y: sp.y,
+          spawnX: sp.x,
+          spawnY: sp.y,
+          radius: 22,
+          hp: tpl.hp,
+          maxHp: tpl.hp,
+          shield: 0,
+          baseAtk: tpl.atk,
+          atk: tpl.atk,
+          baseSpeed: tpl.speed,
+          speed: tpl.speed,
+          range: tpl.range,
+          cdMax: tpl.cd,
+          atkCd: 0,
+          qCd: 0,
+          eCd: 0,
+          rCd: 0,
+          qCdMax: tpl.qCd,
+          eCdMax: tpl.eCd,
+          rCdMax: tpl.rCd,
+          qName: tpl.qName,
+          eName: tpl.eName,
+          rName: tpl.rName,
+          lv: 1,
+          xp: 0,
+          gold: isPlayer ? 1600 : 1200,
+          kills: 0,
+          deaths: 0,
+          assists: 0,
+          items: [],
+          dead: false,
+          angle: 0,
+          swingTimer: 0,
+          hitFlash: 0,
+          dashTimer: 0,
+          dashVx: 0,
+          dashVy: 0,
+          hasteTimer: 0,
+          moveTo: null,
+          target: null,
+          aiTimer: 0
+        };
+      }
+
+      function startPlay(fromRemote = false) {
+        try {
+          autoSetupMatchRoster();
+          if (lobby.blue.some((s) => s.type === 'empty') || lobby.red.some((s) => s.type === 'empty')) {
+            fillBots();
+          }
+
+          if (!fromRemote && mp.db && mp.user && lobby.roomCode) {
+            const seed = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            state.lastSeed = seed;
+            setDoc(getRoomDocRef(lobby.roomCode), {
+              matchStarted: true,
+              matchSeed: seed
+            }, { merge: true }).catch(() => {});
+          }
+
+          state.running = true;
+          state.ended = false;
+          state.elapsed = 0;
+          state.blueKills = 0;
+          state.redKills = 0;
+          state.minions = [];
+          state.projs = [];
+          state.fx = [];
+          state.waveTimer = 0;
+          state.respawns.clear();
+          state.structs = buildStructures();
+          const champs = [];
+          let foundPlayer = false;
+
+          ['blue', 'red'].forEach((team) => {
+            const list = team === 'blue' ? lobby.blue : lobby.red;
+            list.forEach((slot, i) => {
+              const isMe = !foundPlayer && slot.type === 'human' && (slot.isMe || (team === lobby.myTeam && i === lobby.myIdx));
+              if (isMe) foundPlayer = true;
+              const ch = buildChamp(team, i, slot.name || 'AI', slot.champId || lobby.champId, isMe);
+              if (slot.type === 'human' && !isMe) {
+                ch.isRemoteHuman = true;
+                ch.ownerUid = slot.uid;
+              }
+              champs.push(ch);
+            });
+          });
+
+          if (!foundPlayer && champs[0]) {
+            champs[0].isPlayer = true;
+            champs[0].name = lobby.nick;
+          }
+
+          state.champs = champs;
+
+          const me = getMe();
+          if (me) {
+            document.getElementById('lbl-q').textContent = me.qName.slice(0, 5);
+            document.getElementById('lbl-e').textContent = me.eName.slice(0, 5);
+            document.getElementById('lbl-r').textContent = me.rName.slice(0, 5);
+            document.getElementById('hud-cname').textContent = `${me.champName} (${me.name})`;
+            focusCamera(me.x, me.y);
+          }
+
+          document.getElementById('end-modal').classList.remove('active');
+          document.getElementById('shop-modal').classList.remove('active');
+          document.getElementById('score-modal').classList.remove('active');
+
+          state.chatCollapsed = isMobileView();
+          state.hudHidden = false;
+          state.unreadChatCount = 0;
+          updateChatToggleUI();
+          updateHudToggleUI();
+          updateTouchControlsVisibility();
+
+          showScreen('play-screen');
+          syncCanvasSize();
+          if (me) {
+            state.cam.x = Math.max(0, Math.min(Math.max(0, state.world - (document.getElementById('play-canvas')?.width || 1280)), me.x - (document.getElementById('play-canvas')?.width || 1280) / 2));
+            state.cam.y = Math.max(0, Math.min(Math.max(0, state.world - (document.getElementById('play-canvas')?.height || 720)), me.y - (document.getElementById('play-canvas')?.height || 720) / 2));
+          }
+          spawnWave();
+          renderShop();
+          const chatLog = document.getElementById('chat-log');
+          if (chatLog) chatLog.innerHTML = '';
+          addChatMessage('', '소환사의 협곡에 오신 것을 환영합니다! Enter 키로 채팅할 수 있습니다.', 'sys');
+          toast('5:5 협곡 전투 시작! 마우스 클릭으로 일반공격하세요.');
+        } catch (e) {
+          console.error(e);
+          toast('게임 시작 중 오류가 발생했습니다.');
+        }
+      }
+
+      function getMe() {
+        return state.champs.find((c) => c.isPlayer) || null;
+      }
+
+      function ensureValidChamp(c) {
+        if (!c) return null;
+        const tpl = CHAMPS.find((x) => x.id === c.champId) || CHAMPS[0];
+        const fallbackX = c.spawnX || (c.team === 'blue' ? 520 : state.world - 520);
+        const fallbackY = c.spawnY || (c.team === 'blue' ? state.world - 520 : 520);
+        if (!Number.isFinite(c.x)) c.x = fallbackX;
+        if (!Number.isFinite(c.y)) c.y = fallbackY;
+        if (!Number.isFinite(c.maxHp) || c.maxHp <= 0) c.maxHp = tpl.hp;
+        if (!Number.isFinite(c.hp) || (c.hp <= 0 && !c.dead)) c.hp = c.maxHp;
+        if (!Number.isFinite(c.speed) || c.speed <= 0) c.speed = tpl.speed;
+        if (!Number.isFinite(c.atk) || c.atk <= 0) c.atk = tpl.atk;
+        if (!Number.isFinite(c.angle)) c.angle = 0;
+        c.x = Math.max(40, Math.min(state.world - 40, c.x));
+        c.y = Math.max(40, Math.min(state.world - 40, c.y));
+        return c;
+      }
+
+      function spawnWave() {
+        const s = state.world;
+        const lanes = ['top', 'mid', 'bot'];
+        ['blue', 'red'].forEach((team) => {
+          lanes.forEach((lane) => {
+            for (let i = 0; i < 3; i++) {
+              let sx = 760, sy = s - 760, gx = s - 760, gy = 760;
+              if (lane === 'top') {
+                sx = team === 'blue' ? 450 : s - 1450;
+                sy = team === 'blue' ? s - 1450 : 450;
+                gx = team === 'blue' ? s - 1450 : 450;
+                gy = team === 'blue' ? 450 : s - 1450;
+              } else if (lane === 'bot') {
+                sx = team === 'blue' ? 1450 : s - 450;
+                sy = team === 'blue' ? s - 450 : 1450;
+                gx = team === 'blue' ? s - 450 : 1450;
+                gy = team === 'blue' ? 1450 : s - 450;
+              }
+              state.minions.push({
+                team, lane,
+                x: sx + (i - 1) * 28,
+                y: sy + (i - 1) * 28,
+                gx, gy,
+                radius: 13,
+                hp: 340,
+                maxHp: 340,
+                atk: 24,
+                speed: 145,
+                range: 110,
+                atkCd: 0
+              });
+            }
+          });
+        });
+      }
+
+      function addFx(kind, x, y, radius, color, life = 0.3, angle = 0, motion = '') {
+        state.fx.push({ kind, x, y, radius, color, life, maxLife: life, angle, motion });
+      }
+
+      function addProj(opts) {
+        state.projs.push({
+          owner: opts.owner,
+          team: opts.team,
+          x: opts.x,
+          y: opts.y,
+          vx: opts.vx,
+          vy: opts.vy,
+          radius: opts.radius || 8,
+          dmg: opts.dmg || 60,
+          aoe: opts.aoe || 0,
+          pierce: !!opts.pierce,
+          life: opts.life || 1.0,
+          color: opts.color || '#38bdf8',
+          motion: opts.motion || 'orb',
+          angle: Math.atan2(opts.vy, opts.vx),
+          hit: new Set()
+        });
+      }
+
+      function gainXp(ch, amount) {
+        if (!ch || !ch.champId) return;
+        ch.xp += amount;
+        const need = ch.lv * 140;
+        if (ch.xp >= need && ch.lv < 18) {
+          ch.xp -= need;
+          ch.lv += 1;
+          ch.maxHp += 130;
+          ch.hp = ch.maxHp;
+          ch.baseAtk += 15;
+          recalcStats(ch);
+          addFx('ring', ch.x, ch.y, 50, '#facc15', 0.4);
+          if (ch.isPlayer) toast(`레벨 업! Lv.${ch.lv}`);
+        }
+      }
+
+      function recalcStats(ch) {
+        if (!ch) return;
+        ensureValidChamp(ch);
+        let bAtk = 0, bHp = 0, bSpd = 0;
+        ch.items.forEach((id) => {
+          const it = ITEMS.find((x) => x.id === id);
+          if (it) { bAtk += it.atk; bHp += it.hp; bSpd += it.speed; }
+        });
+        const tpl = CHAMPS.find((c) => c.id === ch.champId) || CHAMPS[0];
+        const prevMax = ch.maxHp;
+        ch.atk = Math.max(10, (ch.baseAtk || tpl.atk) + bAtk);
+        ch.maxHp = Math.max(100, tpl.hp + ((ch.lv || 1) - 1) * 130 + bHp);
+        ch.speed = Math.max(120, (ch.baseSpeed || tpl.speed) + bSpd);
+        if (ch.maxHp > prevMax) ch.hp = Math.min(ch.maxHp, ch.hp + (ch.maxHp - prevMax));
+        if (ch.hp > ch.maxHp) ch.hp = ch.maxHp;
+        if (ch.hp <= 0 && !ch.dead) ch.hp = ch.maxHp;
+        ensureValidChamp(ch);
+      }
+
+      function dealDmg(attacker, target, raw) {
+        if (!target || target.dead || target.alive === false) return;
+        if (!attacker || target.team === attacker.team) return;
+
+        let dmg = Math.max(5, Math.round(raw));
+
+        if (target.champId) {
+          target.hitFlash = 0.14;
+          if (target.shield > 0) {
+            const abs = Math.min(target.shield, dmg);
+            target.shield -= abs;
+            dmg -= abs;
+          }
+          target.hp -= dmg;
+          if (target.hp <= 0 && !target.dead) {
+            target.hp = 0;
+            target.dead = true;
+            target.deaths += 1;
+            target.moveTo = null;
+            target.target = null;
+
+            if (attacker.champId) {
+              attacker.kills += 1;
+              attacker.gold += 360;
+              gainXp(attacker, 190);
+            }
+            if (target.team === 'red') state.blueKills += 1;
+            else state.redKills += 1;
+
+            addFx('boom', target.x, target.y, 68, target.color, 0.55);
+            state.respawns.set(target.id, 4.0);
+
+            if (target.isPlayer) toast('전사했습니다! 부활을 기다리세요.');
+            else if (attacker.isPlayer) toast(`${target.name}(${target.champName}) 처치! (+360G)`);
+          }
+          return;
+        }
+
+        if (typeof target.alive === 'boolean') {
+          target.hp -= dmg;
+          if (target.hp <= 0 && target.alive) {
+            target.hp = 0;
+            target.alive = false;
+            addFx('boom', target.x, target.y, 95, '#f97316', 0.7);
+            if (attacker.champId) attacker.gold += target.isNexus ? 1000 : 260;
+            if (target.isNexus) finishGame(attacker.team === 'blue' ? 'BLUE' : 'RED');
+            else toast('포탑이 파괴되었습니다!');
+          }
+          return;
+        }
+
+        target.hp -= dmg;
+        if (target.hp <= 0 && attacker.champId) {
+          attacker.gold += 50;
+          gainXp(attacker, 50);
+        }
+      }
+
+      /**
+       * 캐릭터별 일반공격 실행 및 모션 생성
+       */
+      function doBasicAttack(attacker, target) {
+        if (!attacker || !target || attacker.dead || attacker.atkCd > 0) return false;
+        const dx = target.x - attacker.x;
+        const dy = target.y - attacker.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const maxReach = attacker.range + (target.radius || 16) + 34;
+        if (dist > maxReach) return false;
+
+        attacker.atkCd = attacker.cdMax;
+        attacker.angle = Math.atan2(dy, dx);
+        attacker.swingTimer = 0.22;
+
+        if (attacker.type === 'melee') {
+          attacker.dashTimer = 0.13;
+          attacker.dashVx = (dx / dist) * 230;
+          attacker.dashVy = (dy / dist) * 230;
+          addFx(
+            'swing',
+            attacker.x + (dx / dist) * 28,
+            attacker.y + (dy / dist) * 28,
+            68,
+            attacker.color,
+            0.24,
+            attacker.angle,
+            attacker.motion
+          );
+          dealDmg(attacker, target, attacker.atk);
+        } else {
+          const spd = 680;
+          addProj({
+            owner: attacker,
+            team: attacker.team,
+            x: attacker.x + (dx / dist) * 18,
+            y: attacker.y + (dy / dist) * 18,
+            vx: (dx / dist) * spd,
+            vy: (dy / dist) * spd,
+            radius: attacker.motion === 'rocket' ? 11 : 8,
+            dmg: attacker.atk,
+            aoe: attacker.motion === 'rocket' ? 55 : 0,
+            life: 0.9,
+            color: attacker.color,
+            motion: attacker.motion
+          });
+        }
+        return true;
+      }
+
+      /**
+       * 3스킬 시전 (Q: 공격, E: 기동·방어, R: 궁극기)
+       */
+      function useSkill(ch, key) {
+        if (!ch || ch.dead || !state.running || state.ended) return;
+        const tx = ch.isPlayer ? state.mouse.wx : ch.x + Math.cos(ch.angle) * 240;
+        const ty = ch.isPlayer ? state.mouse.wy : ch.y + Math.sin(ch.angle) * 240;
+        const dx = tx - ch.x;
+        const dy = ty - ch.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist;
+        const uy = dy / dist;
+        const ang = Math.atan2(dy, dx);
+        ch.angle = ang;
+
+        if (key === 'Q') {
+          if (ch.qCd > 0) return;
+          ch.qCd = ch.qCdMax;
+          if (ch.type === 'melee') {
+            const rad = 175;
+            addFx('swing', ch.x, ch.y, rad, '#facc15', 0.28, ang, ch.motion);
+            addFx('ring', ch.x, ch.y, rad, ch.color, 0.32);
+            const dmg = ch.atk * 1.5 + 75;
+            state.champs.forEach((o) => {
+              if (o.team !== ch.team && !o.dead && Math.hypot(o.x - ch.x, o.y - ch.y) <= rad + o.radius) dealDmg(ch, o, dmg);
+            });
+            state.minions.forEach((m) => {
+              if (m.team !== ch.team && Math.hypot(m.x - ch.x, m.y - ch.y) <= rad + m.radius) dealDmg(ch, m, dmg);
+            });
+            state.structs.forEach((st) => {
+              if (st.team !== ch.team && st.alive && Math.hypot(st.x - ch.x, st.y - ch.y) <= rad + st.radius) dealDmg(ch, st, dmg * 0.8);
+            });
+          } else if (ch.champId === 'ashe') {
+            for (let i = -2; i <= 2; i++) {
+              const a = ang + i * 0.2;
+              addProj({
+                owner: ch, team: ch.team,
+                x: ch.x + Math.cos(a) * 20, y: ch.y + Math.sin(a) * 20,
+                vx: Math.cos(a) * 740, vy: Math.sin(a) * 740,
+                radius: 7, dmg: ch.atk * 0.82 + 35, life: 0.78, color: '#38bdf8', motion: 'arrow'
+              });
+            }
+          } else {
+            addProj({
+              owner: ch, team: ch.team,
+              x: ch.x + ux * 22, y: ch.y + uy * 22,
+              vx: ux * 780, vy: uy * 780,
+              radius: 14, dmg: ch.atk * 1.55 + 80, aoe: 70, pierce: true,
+              life: 0.95, color: ch.color, motion: ch.motion
+            });
+          }
+        } else if (key === 'E') {
+          if (ch.eCd > 0) return;
+          ch.eCd = ch.eCdMax;
+          const step = ch.champId === 'ashe' ? -150 : 215;
+          ch.dashTimer = 0.18;
+          ch.dashVx = ux * (step / 0.18);
+          ch.dashVy = uy * (step / 0.18);
+          ch.hasteTimer = 2.4;
+          ch.shield += 240 + ch.lv * 30;
+          ch.hp = Math.min(ch.maxHp, ch.hp + 140 + ch.lv * 25);
+          ch.moveTo = null;
+          addFx('ring', ch.x, ch.y, 60, '#38bdf8', 0.35);
+        } else if (key === 'R') {
+          if (ch.rCd > 0) return;
+          ch.rCd = ch.rCdMax;
+          const ultRad = 220;
+          const ultDmg = ch.atk * 2.5 + 180;
+          addProj({
+            owner: ch, team: ch.team,
+            x: ch.x + ux * 24, y: ch.y + uy * 24,
+            vx: ux * 840, vy: uy * 840,
+            radius: 18, dmg: ultDmg, aoe: ultRad, life: 0.72, color: '#facc15', motion: 'rocket'
+          });
+          addFx('ring', ch.x + ux * 28, ch.y + uy * 28, 52, '#facc15', 0.3);
+        }
+      }
+
+      function orderAt(wx, wy, attackMove = false) {
+        const me = getMe();
+        if (!me || me.dead || !state.running || state.ended) return;
+
+        const x = Math.max(40, Math.min(state.world - 40, wx));
+        const y = Math.max(40, Math.min(state.world - 40, wy));
+
+        if (!attackMove) {
+          me.target = null;
+          me.moveTo = { x, y };
+          addFx('ring', x, y, 20, '#22c55e', 0.25);
+          return;
+        }
+
+        let picked = null;
+        let best = 64;
+
+        state.champs.forEach((c) => {
+          if (c.team !== me.team && !c.dead) {
+            const d = Math.hypot(c.x - x, c.y - y);
+            if (d < best) { best = d; picked = c; }
+          }
+        });
+        if (!picked) {
+          state.structs.forEach((st) => {
+            if (st.team !== me.team && st.alive) {
+              const d = Math.hypot(st.x - x, st.y - y);
+              if (d < best + st.radius * 0.5) { best = d; picked = st; }
+            }
+          });
+        }
+        if (!picked) {
+          state.minions.forEach((m) => {
+            if (m.team !== me.team) {
+              const d = Math.hypot(m.x - x, m.y - y);
+              if (d < best) { best = d; picked = m; }
+            }
+          });
+        }
+
+        if (!picked) {
+          let near = null;
+          let minD = 360;
+          state.champs.forEach((c) => {
+            if (c.team !== me.team && !c.dead) {
+              const d = Math.hypot(c.x - x, c.y - y);
+              if (d < minD) { minD = d; near = c; }
+            }
+          });
+          if (!near) {
+            state.minions.forEach((m) => {
+              if (m.team !== me.team) {
+                const d = Math.hypot(m.x - x, m.y - y);
+                if (d < minD) { minD = d; near = m; }
+              }
+            });
+          }
+          if (!near) {
+            state.structs.forEach((st) => {
+              if (st.team !== me.team && st.alive) {
+                const d = Math.hypot(st.x - x, st.y - y);
+                if (d < minD + st.radius * 0.4) { minD = d; near = st; }
+              }
+            });
+          }
+          picked = near;
+        }
+
+        me.angle = Math.atan2(y - me.y, x - me.x);
+        if (picked) {
+          me.target = picked;
+          addFx('ring', picked.x, picked.y, 28, '#ef4444', 0.25);
+          doBasicAttack(me, picked);
+        } else {
+          me.target = null;
+          addFx('ring', x, y, 18, '#fb923c', 0.2);
+        }
+      }
+
+      function updateBots(dt) {
+        state.champs.forEach((c) => {
+          if (c.isPlayer || c.isRemoteHuman || c.dead) return;
+          c.aiTimer -= dt;
+          if (c.aiTimer > 0) return;
+          c.aiTimer = 0.25 + (c.idx % 4) * 0.06;
+
+          if (c.hp < c.maxHp * 0.25) {
+            c.target = null;
+            c.moveTo = { x: c.spawnX, y: c.spawnY };
+            if (Math.hypot(c.x - c.spawnX, c.y - c.spawnY) < 260) {
+              c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.25);
+            }
+            return;
+          }
+
+          let enemyChamp = null;
+          let best = 460;
+          state.champs.forEach((o) => {
+            if (o.team !== c.team && !o.dead) {
+              const d = Math.hypot(o.x - c.x, o.y - c.y);
+              if (d < best) { best = d; enemyChamp = o; }
+            }
+          });
+
+          if (enemyChamp) {
+            c.target = enemyChamp;
+            c.moveTo = { x: enemyChamp.x, y: enemyChamp.y };
+            if (best <= c.range + 50) {
+              doBasicAttack(c, enemyChamp);
+              if (c.rCd <= 0) useSkill(c, 'R');
+              else if (c.qCd <= 0) useSkill(c, 'Q');
+              else if (c.eCd <= 0) useSkill(c, 'E');
+            }
+            return;
+          }
+
+          let enemyMinion = null;
+          let mDist = 380;
+          state.minions.forEach((m) => {
+            if (m.team !== c.team) {
+              const d = Math.hypot(m.x - c.x, m.y - c.y);
+              if (d < mDist) { mDist = d; enemyMinion = m; }
+            }
+          });
+
+          if (enemyMinion) {
+            c.target = enemyMinion;
+            c.moveTo = { x: enemyMinion.x, y: enemyMinion.y };
+            if (mDist <= c.range + 50) {
+              doBasicAttack(c, enemyMinion);
+              if (c.qCd <= 0) useSkill(c, 'Q');
+            }
+            return;
+          }
+
+          let targetStruct = null;
+          let sDist = Infinity;
+          state.structs.forEach((st) => {
+            if (st.team !== c.team && st.alive) {
+              const d = Math.hypot(st.x - c.x, st.y - c.y);
+              if (d < sDist) { sDist = d; targetStruct = st; }
+            }
+          });
+
+          if (targetStruct) {
+            c.target = targetStruct;
+            c.moveTo = { x: targetStruct.x, y: targetStruct.y };
+            if (sDist <= c.range + targetStruct.radius + 40) doBasicAttack(c, targetStruct);
+          }
+        });
+      }
+
+      function updateChamps(dt) {
+        state.champs.forEach((c) => {
+          ensureValidChamp(c);
+          if (c.atkCd > 0) c.atkCd = Math.max(0, c.atkCd - dt);
+          if (c.qCd > 0) c.qCd = Math.max(0, c.qCd - dt);
+          if (c.eCd > 0) c.eCd = Math.max(0, c.eCd - dt);
+          if (c.rCd > 0) c.rCd = Math.max(0, c.rCd - dt);
+          if (c.swingTimer > 0) c.swingTimer = Math.max(0, c.swingTimer - dt);
+          if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt);
+          if (c.hasteTimer > 0) c.hasteTimer = Math.max(0, c.hasteTimer - dt);
+
+          if (c.dead) return;
+
+          if (Math.hypot(c.x - c.spawnX, c.y - c.spawnY) < 280) {
+            c.hp = Math.min(c.maxHp, c.hp + c.maxHp * 0.16 * dt);
+          }
+
+          if (c.dashTimer > 0) {
+            c.dashTimer = Math.max(0, c.dashTimer - dt);
+            c.x += c.dashVx * dt;
+            c.y += c.dashVy * dt;
+          } else {
+            const spd = c.speed * (c.hasteTimer > 0 ? 1.45 : 1.0);
+
+            if (c.isPlayer) {
+              let ix = 0, iy = 0;
+              if (state.keys['KeyW']) iy -= 1;
+              if (state.keys['KeyS']) iy += 1;
+              if (state.keys['KeyA']) ix -= 1;
+              if (state.keys['KeyD']) ix += 1;
+              if (state.joy.active && (Math.abs(state.joy.dx) > 0.08 || Math.abs(state.joy.dy) > 0.08)) {
+                ix += state.joy.dx;
+                iy += state.joy.dy;
+              }
+              if (ix || iy) {
+                const l = Math.hypot(ix, iy);
+                c.moveTo = null;
+                c.x += (ix / l) * spd * dt;
+                c.y += (iy / l) * spd * dt;
+                c.angle = Math.atan2(iy, ix);
+              }
+            }
+
+            if (!c.isPlayer && c.target) {
+              const t = c.target;
+              const ok = t && (t.dead === false || (typeof t.alive === 'boolean' && t.alive) || (typeof t.hp === 'number' && t.hp > 0));
+              if (!ok) {
+                c.target = null;
+              } else {
+                const dx = t.x - c.x;
+                const dy = t.y - c.y;
+                const d = Math.hypot(dx, dy) || 1;
+                if (d <= c.range + (t.radius || 16) + 30) {
+                  doBasicAttack(c, t);
+                } else {
+                  c.x += (dx / d) * spd * dt;
+                  c.y += (dy / d) * spd * dt;
+                  c.angle = Math.atan2(dy, dx);
+                }
+              }
+            } else if (c.moveTo) {
+              const dx = c.moveTo.x - c.x;
+              const dy = c.moveTo.y - c.y;
+              const d = Math.hypot(dx, dy);
+              if (d > 8) {
+                c.x += (dx / d) * spd * dt;
+                c.y += (dy / d) * spd * dt;
+                c.angle = Math.atan2(dy, dx);
+              } else {
+                c.moveTo = null;
+              }
+            }
+          }
+
+          c.x = Math.max(36, Math.min(state.world - 36, c.x));
+          c.y = Math.max(36, Math.min(state.world - 36, c.y));
+          ensureValidChamp(c);
+        });
+      }
+
+      function updateMinions(dt) {
+        for (let i = state.minions.length - 1; i >= 0; i--) {
+          const m = state.minions[i];
+          if (!m || m.hp <= 0) {
+            state.minions.splice(i, 1);
+            continue;
+          }
+          if (m.atkCd > 0) m.atkCd = Math.max(0, m.atkCd - dt);
+
+          let enemy = null;
+          let best = m.range + 140;
+          for (let j = 0; j < state.minions.length; j++) {
+            const om = state.minions[j];
+            if (om && om.team !== m.team && om.hp > 0) {
+              const d = Math.hypot(om.x - m.x, om.y - m.y);
+              if (d < best) { best = d; enemy = om; }
+            }
+          }
+          if (!enemy) {
+            for (let k = 0; k < state.structs.length; k++) {
+              const st = state.structs[k];
+              if (st && st.team !== m.team && st.alive) {
+                const d = Math.hypot(st.x - m.x, st.y - m.y);
+                if (d < best + st.radius) { best = d; enemy = st; }
+              }
+            }
+          }
+
+          if (enemy) {
+            const dx = enemy.x - m.x;
+            const dy = enemy.y - m.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d <= m.range + (enemy.radius || 14)) {
+              if (m.atkCd <= 0) {
+                m.atkCd = 1.05;
+                dealDmg(m, enemy, m.atk);
+              }
+            } else {
+              m.x += (dx / d) * m.speed * dt;
+              m.y += (dy / d) * m.speed * dt;
+            }
+          } else {
+            const dx = m.gx - m.x;
+            const dy = m.gy - m.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 12) {
+              m.x += (dx / d) * m.speed * dt;
+              m.y += (dy / d) * m.speed * dt;
+            }
+          }
+        }
+      }
+
+      function updateStructs(dt) {
+        state.structs.forEach((st) => {
+          if (!st.alive) return;
+          if (st.atkCd > 0) st.atkCd = Math.max(0, st.atkCd - dt);
+          if (st.atkCd > 0) return;
+
+          let target = null;
+          let minD = st.range;
+          for (let i = 0; i < state.minions.length; i++) {
+            const m = state.minions[i];
+            if (m && m.team !== st.team && m.hp > 0) {
+              const d = Math.hypot(m.x - st.x, m.y - st.y);
+              if (d < minD) { minD = d; target = m; }
+            }
+          }
+          if (!target) {
+            for (let j = 0; j < state.champs.length; j++) {
+              const c = state.champs[j];
+              if (c && c.team !== st.team && !c.dead) {
+                const d = Math.hypot(c.x - st.x, c.y - st.y);
+                if (d < minD) { minD = d; target = c; }
+              }
+            }
+          }
+          if (target) {
+            st.atkCd = 1.3;
+            const dx = target.x - st.x;
+            const dy = target.y - st.y;
+            const d = Math.hypot(dx, dy) || 1;
+            addProj({
+              owner: st, team: st.team, x: st.x, y: st.y,
+              vx: (dx / d) * 520, vy: (dy / d) * 520,
+              radius: 7, dmg: st.atk, life: 1.0,
+              color: st.team === 'blue' ? '#60a5fa' : '#f87171', motion: 'orb'
+            });
+          }
+        });
+      }
+
+      function updateProjs(dt) {
+        for (let i = state.projs.length - 1; i >= 0; i--) {
+          const p = state.projs[i];
+          if (!p) { state.projs.splice(i, 1); continue; }
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          let hitSomething = false;
+          for (let j = 0; j < state.champs.length; j++) {
+            const c = state.champs[j];
+            if (!c || c.dead || c.team === p.team || p.hit.has(c)) continue;
+            if (Math.hypot(c.x - p.x, c.y - p.y) <= p.radius + c.radius + 8) {
+              p.hit.add(c);
+              dealDmg(p.owner, c, p.dmg);
+              if (!p.pierce) { hitSomething = true; break; }
+            }
+          }
+          if (!hitSomething) {
+            for (let k = 0; k < state.minions.length; k++) {
+              const m = state.minions[k];
+              if (!m || m.hp <= 0 || m.team === p.team || p.hit.has(m)) continue;
+              if (Math.hypot(m.x - p.x, m.y - p.y) <= p.radius + m.radius + 5) {
+                p.hit.add(m);
+                dealDmg(p.owner, m, p.dmg);
+                if (!p.pierce) { hitSomething = true; break; }
+              }
+            }
+          }
+          if (!hitSomething) {
+            for (let s = 0; s < state.structs.length; s++) {
+              const st = state.structs[s];
+              if (!st || !st.alive || st.team === p.team || p.hit.has(st)) continue;
+              if (Math.hypot(st.x - p.x, st.y - p.y) <= p.radius + st.radius) {
+                p.hit.add(st);
+                dealDmg(p.owner, st, p.dmg * 0.75);
+                if (!p.pierce) { hitSomething = true; break; }
+              }
+            }
+          }
+
+          if (hitSomething && p.aoe > 0) {
+            addFx('boom', p.x, p.y, p.aoe, p.color, 0.35);
+            state.champs.forEach((c) => {
+              if (c.team !== p.team && !c.dead && !p.hit.has(c) && Math.hypot(c.x - p.x, c.y - p.y) <= p.aoe + c.radius) {
+                dealDmg(p.owner, c, p.dmg * 0.65);
+              }
+            });
+            state.minions.forEach((m) => {
+              if (m.team !== p.team && m.hp > 0 && !p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) <= p.aoe + m.radius) {
+                dealDmg(p.owner, m, p.dmg * 0.65);
+              }
+            });
+            state.structs.forEach((st) => {
+              if (st.team !== p.team && st.alive && !p.hit.has(st) && Math.hypot(st.x - p.x, st.y - p.y) <= p.aoe + st.radius) {
+                dealDmg(p.owner, st, p.dmg * 0.65);
+              }
+            });
+          }
+
+          if (hitSomething || p.life <= 0) state.projs.splice(i, 1);
+        }
+      }
+
+      function updateFxAndRespawns(dt) {
+        for (let i = state.fx.length - 1; i >= 0; i--) {
+          state.fx[i].life -= dt;
+          if (state.fx[i].life <= 0) state.fx.splice(i, 1);
+        }
+
+        state.respawns.forEach((rem, id) => {
+          const next = rem - dt;
+          if (next <= 0) {
+            state.respawns.delete(id);
+            const ch = state.champs.find((c) => c.id === id);
+            if (ch) {
+              ch.dead = false;
+              ch.hp = ch.maxHp;
+              ch.shield = 0;
+              ch.x = ch.spawnX;
+              ch.y = ch.spawnY;
+              ch.moveTo = null;
+              ch.target = null;
+              addFx('ring', ch.x, ch.y, 48, '#22c55e', 0.4);
+              if (ch.isPlayer) {
+                focusCamera(ch.x, ch.y);
+                toast('부활했습니다!');
+              }
+            }
+          } else {
+            state.respawns.set(id, next);
+          }
+        });
+      }
+
+      function focusCamera(wx, wy) {
+        const c = document.getElementById('play-canvas');
+        if (!c) return;
+        const w = Math.max(1, c.clientWidth || c.width || window.innerWidth);
+        const h = Math.max(1, c.clientHeight || c.height || window.innerHeight);
+        const maxX = Math.max(0, state.world - w);
+        const maxY = Math.max(0, state.world - h);
+        state.cam.x = Math.max(0, Math.min(maxX, wx - w / 2));
+        state.cam.y = Math.max(0, Math.min(maxY, wy - h / 2));
+      }
+
+      function updateCam(dt) {
+        const c = document.getElementById('play-canvas');
+        if (!c) return;
+        const w = Math.max(320, Math.floor(c.clientWidth || window.innerWidth || 1280));
+        const h = Math.max(240, Math.floor(c.clientHeight || window.innerHeight || 720));
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
+        const me = ensureValidChamp(getMe());
+        if (me) {
+          const maxX = Math.max(0, state.world - c.width);
+          const maxY = Math.max(0, state.world - c.height);
+          const tx = Math.max(0, Math.min(maxX, me.x - c.width / 2));
+          const ty = Math.max(0, Math.min(maxY, me.y - c.height / 2));
+          if (!Number.isFinite(state.cam.x) || !Number.isFinite(state.cam.y)) {
+            state.cam.x = tx;
+            state.cam.y = ty;
+          } else {
+            const blend = Math.min(1, dt * 16);
+            state.cam.x += (tx - state.cam.x) * blend;
+            state.cam.y += (ty - state.cam.y) * blend;
+          }
+        }
+        state.mouse.wx = state.mouse.sx + state.cam.x;
+        state.mouse.wy = state.mouse.sy + state.cam.y;
+      }
+
+      /**
+       * 챔피언별 고유 외형(머리카락, 투구, 귀/꼬리, 어깨갑옷, 전용 무기) 렌더링
+       */
+      function drawChampVisual(ctx, c) {
+        const r = c.radius || 22;
+        const swingOffset = c.swingTimer > 0 ? Math.sin((1 - c.swingTimer / 0.22) * Math.PI) * 1.25 : 0;
+        const flash = c.hitFlash > 0;
+        const t = performance.now() * 0.005;
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        ctx.save();
+        ctx.rotate(c.angle || 0);
+
+        if (c.champId === 'ahri') {
+          for (let i = -3; i <= 3; i++) {
+            const wave = Math.sin(t + i * 0.7) * 0.14;
+            ctx.save();
+            ctx.rotate(Math.PI + i * 0.24 + wave);
+            ctx.fillStyle = flash ? '#ffffff' : i % 2 === 0 ? '#fdf2f8' : '#f472b6';
+            ctx.beginPath();
+            ctx.moveTo(r * 0.4, 0);
+            ctx.quadraticCurveTo(r * 1.4, -7, r * 1.85, 0);
+            ctx.quadraticCurveTo(r * 1.4, 7, r * 0.4, 0);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        if (c.champId === 'jinx') {
+          [-1, 1].forEach((side) => {
+            const sway = Math.sin(t * 1.3 + side) * 4;
+            ctx.strokeStyle = flash ? '#ffffff' : '#38bdf8';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.4, side * r * 0.55);
+            ctx.quadraticCurveTo(-r * 1.2, side * (r * 0.95) + sway, -r * 1.75, side * (r * 0.75) - sway);
+            ctx.stroke();
+          });
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = flash ? '#ffffff' : c.color;
+        ctx.fill();
+        ctx.lineWidth = c.isPlayer ? 3 : 2;
+        ctx.strokeStyle = c.isPlayer ? '#facc15' : c.team === 'blue' ? '#93c5fd' : '#fca5a5';
+        ctx.stroke();
+
+        if (c.champId === 'garen') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.85, r * 0.48, 0, Math.PI * 2);
+          ctx.arc(0, r * 0.85, r * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(2, 0, r * 0.56, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.champId === 'ahri') {
+          ctx.fillStyle = '#fce7f3';
+          ctx.beginPath();
+          ctx.arc(2, 0, r * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+          [-1, 1].forEach((side) => {
+            ctx.fillStyle = '#be185d';
+            ctx.beginPath();
+            ctx.moveTo(2, side * r * 0.45);
+            ctx.lineTo(-8, side * r * 1.15);
+            ctx.lineTo(10, side * r * 0.85);
+            ctx.closePath();
+            ctx.fill();
+          });
+        } else if (c.champId === 'ashe') {
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(2, 0, r * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(r * 0.5, -r * 0.4);
+          ctx.lineTo(r * 0.8, 0);
+          ctx.lineTo(r * 0.5, r * 0.4);
+          ctx.stroke();
+        } else if (c.champId === 'zed') {
+          ctx.fillStyle = '#1e1b4b';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(r * 0.25, -6, 5, 3);
+          ctx.fillRect(r * 0.25, 3, 5, 3);
+        } else if (c.champId === 'lux') {
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(1, 0, r * 0.66, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(-r * 0.75, 0, r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.champId === 'darius') {
+          ctx.fillStyle = '#1f2937';
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.88, r * 0.52, 0, Math.PI * 2);
+          ctx.arc(0, r * 0.88, r * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(4, -r * 0.45);
+          ctx.lineTo(14, -r * 0.9);
+          ctx.moveTo(4, r * 0.45);
+          ctx.lineTo(14, r * 0.9);
+          ctx.stroke();
+        } else if (c.champId === 'jinx') {
+          ctx.fillStyle = '#ffe4e6';
+          ctx.beginPath();
+          ctx.arc(2, 0, r * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ec4899';
+          ctx.fillRect(r * 0.15, -7, 6, 14);
+        } else if (c.champId === 'leona') {
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(1, 0, r * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.rotate(-0.5 + swingOffset);
+
+        if (c.champId === 'garen') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(r * 0.65, -7, 5, 14);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(r * 0.85, -4);
+          ctx.lineTo(r * 2.15, 0);
+          ctx.lineTo(r * 0.85, 4);
+          ctx.closePath();
+          ctx.fill();
+        } else if (c.champId === 'darius') {
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(r * 0.4, 0);
+          ctx.lineTo(r * 2.1, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(r * 1.85, 0, 13, -1.2, 1.2);
+          ctx.fill();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (c.champId === 'ashe') {
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(r * 0.6, 0, r * 0.95, -1.1, 1.1);
+          ctx.stroke();
+        } else if (c.champId === 'ahri') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(r * 1.35, 5, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (c.champId === 'zed') {
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.moveTo(r * 0.8, -4);
+          ctx.lineTo(r * 1.75, 0);
+          ctx.lineTo(r * 0.8, 4);
+          ctx.closePath();
+          ctx.fill();
+        } else if (c.champId === 'lux') {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(r * 0.5, 4);
+          ctx.lineTo(r * 1.9, 4);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(r * 1.95, 4, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.champId === 'jinx') {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(r * 0.5, -5, r * 1.35, 10);
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(r * 1.85, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.champId === 'leona') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.ellipse(r * 1.05, 0, 6, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fef3c7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawPlay() {
+        const canvas = document.getElementById('play-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const s = state.world;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(-state.cam.x, -state.cam.y);
+
+        ctx.fillStyle = '#13261b';
+        ctx.fillRect(0, 0, s, s);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= s; x += 160) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, s); ctx.stroke();
+        }
+        for (let y = 0; y <= s; y += 160) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+        }
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(185, 160, 115, 0.24)';
+        ctx.lineWidth = 170;
+        ctx.beginPath(); ctx.moveTo(420, s - 420); ctx.lineTo(s - 420, 420); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(420, s - 420); ctx.lineTo(420, 420); ctx.lineTo(s - 420, 420); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(420, s - 420); ctx.lineTo(s - 420, s - 420); ctx.lineTo(s - 420, 420); ctx.stroke();
+
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+        ctx.beginPath(); ctx.arc(380, s - 380, 320, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+        ctx.beginPath(); ctx.arc(s - 380, 380, 320, 0, Math.PI * 2); ctx.fill();
+
+        state.structs.forEach((st) => {
+          if (!st.alive) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2);
+          ctx.fillStyle = st.team === 'blue' ? '#1d4ed8' : '#b91c1c';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = st.isNexus ? '#facc15' : '#f8fafc';
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(st.isNexus ? '넥서스' : '포탑', st.x, st.y + 4);
+
+          const bw = st.radius * 2;
+          const r = Math.max(0, st.hp / st.maxHp);
+          ctx.fillStyle = 'rgba(15,23,42,0.85)';
+          ctx.fillRect(st.x - bw / 2, st.y - st.radius - 16, bw, 7);
+          ctx.fillStyle = st.team === 'blue' ? '#3b82f6' : '#ef4444';
+          ctx.fillRect(st.x - bw / 2, st.y - st.radius - 16, bw * r, 7);
+          ctx.restore();
+        });
+
+        state.minions.forEach((m) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+          ctx.fillStyle = m.team === 'blue' ? '#60a5fa' : '#f87171';
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          const r = Math.max(0, m.hp / m.maxHp);
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillRect(m.x - 13, m.y - m.radius - 9, 26, 4);
+          ctx.fillStyle = m.team === 'blue' ? '#38bdf8' : '#ef4444';
+          ctx.fillRect(m.x - 13, m.y - m.radius - 9, 26 * r, 4);
+          ctx.restore();
+        });
+
+        const me = getMe();
+        state.champs.forEach((c) => {
+          ensureValidChamp(c);
+          if (c.dead) return;
+          ctx.save();
+
+          if (c.isPlayer) {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.range, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          if (me && me.target === c) {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.radius + 8, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+
+          drawChampVisual(ctx, c);
+
+          const r = Math.max(0, c.hp / c.maxHp);
+          ctx.fillStyle = 'rgba(15,23,42,0.88)';
+          ctx.fillRect(c.x - 27, c.y - c.radius - 16, 54, 7);
+          ctx.fillStyle = c.team === 'blue' ? '#22c55e' : '#ef4444';
+          ctx.fillRect(c.x - 27, c.y - c.radius - 16, 54 * r, 7);
+
+          if (c.shield > 0) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(c.x - 27, c.y - c.radius - 16, 54, 7);
+          }
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${c.champName} Lv.${c.lv}`, c.x, c.y - c.radius - 21);
+          ctx.restore();
+        });
+
+        state.projs.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          if (p.motion === 'arrow') {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+          } else if (p.motion === 'shuriken') {
+            ctx.rotate(performance.now() * 0.025);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.radius, -3, p.radius * 2, 6);
+            ctx.fillRect(-3, -p.radius, 6, p.radius * 2);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        state.fx.forEach((ef) => {
+          const a = Math.max(0, ef.life / ef.maxLife);
+          ctx.save();
+          ctx.globalAlpha = a;
+          if (ef.kind === 'swing') {
+            ctx.translate(ef.x, ef.y);
+            ctx.rotate(ef.angle);
+            ctx.beginPath();
+            ctx.arc(0, 0, ef.radius * 0.65, -0.95, 0.95);
+            ctx.strokeStyle = ef.color;
+            ctx.lineWidth = 8;
+            ctx.stroke();
+          } else if (ef.kind === 'boom') {
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, ef.radius * (1.15 - a * 0.35), 0, Math.PI * 2);
+            ctx.fillStyle = ef.color;
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = ef.color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        ctx.restore();
+        drawMinimap();
+      }
+
+      function drawMinimap() {
+        const mm = document.getElementById('minimap-canvas');
+        if (!mm) return;
+        const ctx = mm.getContext('2d');
+        if (!ctx) return;
+        const sc = mm.width / state.world;
+        ctx.clearRect(0, 0, mm.width, mm.height);
+        ctx.fillStyle = '#0f2218';
+        ctx.fillRect(0, 0, mm.width, mm.height);
+
+        ctx.strokeStyle = 'rgba(200,180,130,0.35)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, mm.height); ctx.lineTo(mm.width, 0); ctx.stroke();
+
+        state.structs.forEach((st) => {
+          if (!st.alive) return;
+          ctx.beginPath();
+          ctx.arc(st.x * sc, st.y * sc, st.isNexus ? 5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = st.team === 'blue' ? '#3b82f6' : '#ef4444';
+          ctx.fill();
+        });
+
+        state.champs.forEach((c) => {
+          if (c.dead) return;
+          ctx.beginPath();
+          ctx.arc(c.x * sc, c.y * sc, c.isPlayer ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = c.isPlayer ? '#facc15' : c.team === 'blue' ? '#60a5fa' : '#f87171';
+          ctx.fill();
+        });
+      }
+
+      function updateHud() {
+        const m = Math.floor(state.elapsed / 60);
+        const s = Math.floor(state.elapsed % 60);
+        document.getElementById('hud-time').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        document.getElementById('hud-blue').textContent = `블루 ${state.blueKills}`;
+        document.getElementById('hud-red').textContent = `레드 ${state.redKills}`;
+
+        const me = getMe();
+        const canvasEl = document.getElementById('play-canvas');
+        const vigEl = document.getElementById('death-vignette');
+        const deathEl = document.getElementById('death-overlay');
+        if (!me) return;
+
+        document.getElementById('hud-gold').textContent = `${me.gold.toLocaleString()}G`;
+        document.getElementById('hud-lv').textContent = `Lv.${me.lv}`;
+        document.getElementById('hud-kda').textContent = `${me.kills} / ${me.deaths} / ${me.assists}`;
+
+        const pct = Math.max(0, Math.min(1, me.hp / me.maxHp));
+        document.getElementById('hud-hp-fill').style.width = `${pct * 100}%`;
+        document.getElementById('hud-hp-label').textContent =
+          `${Math.ceil(me.hp)} / ${Math.ceil(me.maxHp)}${me.shield > 0 ? ` (+${Math.ceil(me.shield)}보호막)` : ''}`;
+
+        const setCd = (btnId, cdId, val) => {
+          const b = document.getElementById(btnId);
+          const c = document.getElementById(cdId);
+          if (val > 0.05) { b.classList.add('cd'); c.textContent = val.toFixed(1); }
+          else { b.classList.remove('cd'); c.textContent = ''; }
+        };
+        setCd('btn-q', 'cd-q', me.qCd);
+        setCd('btn-e', 'cd-e', me.eCd);
+        setCd('btn-r', 'cd-r', me.rCd);
+
+        if (me.dead && !state.ended) {
+          canvasEl.classList.add('dead-filter');
+          vigEl.classList.add('active');
+          deathEl.classList.add('active');
+          const rem = state.respawns.get(me.id) || 0;
+          document.getElementById('death-timer').textContent = `부활까지 ${Math.max(0, rem).toFixed(1)}초`;
+        } else {
+          canvasEl.classList.remove('dead-filter');
+          vigEl.classList.remove('active');
+          deathEl.classList.remove('active');
+        }
+      }
+
+      function renderShop() {
+        const me = getMe();
+        const gold = me ? me.gold : 0;
+        document.getElementById('shop-gold').textContent = `(보유: ${gold.toLocaleString()}G)`;
+        const list = document.getElementById('shop-list');
+        list.innerHTML = '';
+
+        ITEMS.forEach((it) => {
+          const card = document.createElement('div');
+          card.className = 'shop-card';
+          card.innerHTML = `
+            <div>
+              <div style="font-weight:800; font-size:14px;">${it.name}</div>
+              <div style="font-size:12px; color:#94a3b8; margin-top:3px;">${it.desc}</div>
+            </div>
+            <button class="btn btn-sm btn-gold" type="button">${it.cost}G 구매</button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            const cur = getMe();
+            if (!cur) return;
+            if (cur.gold < it.cost) { toast('골드가 부족합니다!'); return; }
+            cur.gold -= it.cost;
+            cur.items.push(it.id);
+            recalcStats(cur);
+            toast(`${it.name} 구매 완료!`);
+            renderShop();
+            updateHud();
+          });
+          list.appendChild(card);
+        });
+
+        const names = (me ? me.items : []).map((id) => ITEMS.find((x) => x.id === id)?.name).filter(Boolean);
+        document.getElementById('shop-owned').textContent = `보유 아이템: ${names.length ? names.join(', ') : '없음'}`;
+      }
+
+      function renderScore() {
+        const paint = (id, team) => {
+          const el = document.getElementById(id);
+          el.innerHTML = '';
+          state.champs.filter((c) => c.team === team).forEach((c) => {
+            const d = document.createElement('div');
+            d.className = 'score-line';
+            d.innerHTML = `<span><strong>${c.champName}</strong> (${c.name}) Lv.${c.lv}</span><span>${c.kills}K / ${c.deaths}D · ${c.gold}G</span>`;
+            el.appendChild(d);
+          });
+        };
+        paint('score-blue-list', 'blue');
+        paint('score-red-list', 'red');
+      }
+
+      function finishGame(winner) {
+        if (state.ended) return;
+        state.ended = true;
+        document.getElementById('shop-modal').classList.remove('active');
+        document.getElementById('score-modal').classList.remove('active');
+
+        const me = getMe();
+        const win = !!(me && ((winner === 'BLUE' && me.team === 'blue') || (winner === 'RED' && me.team === 'red')));
+        const card = document.getElementById('end-card');
+        const badge = document.getElementById('end-badge');
+        const title = document.getElementById('end-title');
+        const desc = document.getElementById('end-desc');
+
+        card.classList.remove('win', 'lose');
+        card.classList.add(win ? 'win' : 'lose');
+
+        if (win) {
+          badge.textContent = 'NEXUS DESTROYED';
+          badge.style.background = 'rgba(250, 204, 21, 0.18)';
+          badge.style.color = '#fde047';
+          title.textContent = 'VICTORY';
+          title.style.color = '#facc15';
+          desc.textContent = '승리했습니다! 적 넥서스를 파괴하고 5:5 대전을 승리로 이끌었습니다.';
+        } else {
+          badge.textContent = 'NEXUS FALLEN';
+          badge.style.background = 'rgba(239, 68, 68, 0.2)';
+          badge.style.color = '#fca5a5';
+          title.textContent = 'DEFEAT';
+          title.style.color = '#f87171';
+          desc.textContent = '패배했습니다! 아군 넥서스가 파괴되었습니다. 다시 도전해 보세요!';
+        }
+
+        const mm = String(Math.floor(state.elapsed / 60)).padStart(2, '0');
+        const ss = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
+        document.getElementById('end-time').textContent = `${mm}:${ss}`;
+        document.getElementById('end-kda').textContent = me ? `${me.kills} / ${me.deaths}` : '0 / 0';
+        document.getElementById('end-score').textContent = `${state.blueKills} : ${state.redKills}`;
+        document.getElementById('end-modal').classList.add('active');
+      }
+
+      function syncCanvasSize() {
+        const c = document.getElementById('play-canvas');
+        if (!c) return;
+        const w = Math.max(320, Math.floor(c.clientWidth || window.innerWidth));
+        const h = Math.max(240, Math.floor(c.clientHeight || window.innerHeight));
+        c.width = w;
+        c.height = h;
+        updateTouchControlsVisibility();
+      }
+
+      function updateTouchControlsVisibility() {
+        const tc = document.getElementById('touch-controls');
+        if (!tc) return;
+        const autoTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 960;
+        const showPad = state.padOverride !== null ? state.padOverride : autoTouch;
+        tc.classList.toggle('active', Boolean(state.running && !state.ended && showPad));
+      }
+
+      let lastTime = 0;
+      function loop(now) {
+        const rawDt = lastTime ? (now - lastTime) / 1000 : 0.016;
+        const dt = Math.max(0.001, Math.min(0.05, Number.isFinite(rawDt) ? rawDt : 0.016));
+        lastTime = now;
+
+        if (state.running && !state.ended) {
+          state.elapsed += dt;
+          state.waveTimer += dt;
+          if (state.waveTimer >= 22) {
+            state.waveTimer = 0;
+            spawnWave();
+          }
+          updateBots(dt);
+          updateChamps(dt);
+          updateMinions(dt);
+          updateStructs(dt);
+          updateProjs(dt);
+          updateFxAndRespawns(dt);
+          updateCam(dt);
+          updateHud();
+
+          mp.syncTimer += dt;
+          if (mp.syncTimer >= 0.14) {
+            mp.syncTimer = 0;
+            const me = getMe();
+            if (me) {
+              syncMyMemberState({
+                x: Number.isFinite(me.x) ? Math.round(me.x) : 0,
+                y: Number.isFinite(me.y) ? Math.round(me.y) : 0,
+                angle: Number.isFinite(me.angle) ? Number(me.angle.toFixed(2)) : 0,
+                hp: Number.isFinite(me.hp) ? Math.round(me.hp) : 0,
+                dead: Boolean(me.dead)
+              });
+            }
+          }
+        }
+
+        if (state.running) drawPlay();
+        requestAnimationFrame(loop);
+      }
+
+      function bindAll() {
+        window.addEventListener('resize', syncCanvasSize);
+
+        document.getElementById('nick-save-btn').addEventListener('click', () => {
+          const v = document.getElementById('nick-input').value.trim() || '소환사';
+          lobby.nick = v;
+          autoSetupMatchRoster();
+          syncMyMemberState();
+          renderLobby();
+          toast(`소환사명이 '${v}'(으)로 설정되었습니다.`);
+        });
+
+        document.getElementById('copy-room-btn').addEventListener('click', () => {
+          const ta = document.createElement('textarea');
+          ta.value = lobby.roomCode;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          toast(`방 코드 [${lobby.roomCode}]가 클립보드에 복사되었습니다!`);
+        });
+
+        document.getElementById('new-room-btn').addEventListener('click', () => {
+          const code = makeRoomCode();
+          joinOrCreateRoom(code, true);
+          toast(`새 방 [${code}]이 생성되었습니다.`);
+        });
+
+        document.getElementById('join-room-btn').addEventListener('click', () => {
+          const inp = document.getElementById('join-code-input');
+          const code = (inp ? inp.value : '').trim().toUpperCase();
+          if (!code) {
+            toast('입장할 친구의 방 코드를 입력하세요!');
+            return;
+          }
+          joinOrCreateRoom(code, false);
+        });
+
+        document.getElementById('pick-blue-btn').addEventListener('click', () => {
+          moveSlot('blue', 0);
+          toast('블루 팀으로 설정되었습니다.');
+        });
+
+        document.getElementById('pick-red-btn').addEventListener('click', () => {
+          moveSlot('red', 0);
+          toast('레드 팀으로 설정되었습니다.');
+        });
+
+        document.getElementById('shuffle-bots-btn').addEventListener('click', () => {
+          autoSetupMatchRoster();
+          renderLobby();
+          toast('5:5 AI 팀원 및 상대 조합을 새로 섞었습니다!');
+        });
+
+        document.getElementById('quick-start-btn').addEventListener('click', () => {
+          autoSetupMatchRoster();
+          startPlay(false);
+        });
+
+        document.getElementById('to-select-btn').addEventListener('click', () => {
+          renderSelect();
+          showScreen('select-screen');
+        });
+        document.getElementById('back-lobby-btn').addEventListener('click', () => {
+          renderLobby();
+          showScreen('lobby-screen');
+        });
+
+        document.getElementById('filter-row').addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-btn');
+          if (!btn) return;
+          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          lobby.role = btn.getAttribute('data-role');
+          renderSelect();
+        });
+
+        document.getElementById('start-game-btn').addEventListener('click', startPlay);
+
+        document.getElementById('pad-toggle-btn').addEventListener('click', () => {
+          if (state.padOverride === null) state.padOverride = true;
+          else if (state.padOverride === true) state.padOverride = false;
+          else state.padOverride = null;
+          const label = state.padOverride === null ? '자동' : state.padOverride ? '켜짐' : '꺼짐';
+          document.getElementById('pad-toggle-btn').textContent = `패드: ${label}`;
+          updateTouchControlsVisibility();
+          toast(`모바일 패드 표시: ${label}`);
+        });
+
+        document.getElementById('shop-open-btn').addEventListener('click', () => {
+          renderShop();
+          document.getElementById('shop-modal').classList.add('active');
+          const me = getMe();
+          if (me && !me.dead) focusCamera(me.x, me.y);
+        });
+        document.getElementById('shop-close-btn').addEventListener('click', () => {
+          document.getElementById('shop-modal').classList.remove('active');
+          lastTime = performance.now();
+          const me = ensureValidChamp(getMe());
+          if (me) focusCamera(me.x, me.y);
+          syncCanvasSize();
+        });
+
+        document.getElementById('score-open-btn').addEventListener('click', () => {
+          renderScore();
+          document.getElementById('score-modal').classList.add('active');
+        });
+        document.getElementById('score-close-btn').addEventListener('click', () => {
+          document.getElementById('score-modal').classList.remove('active');
+        });
+
+        document.getElementById('recall-action-btn').addEventListener('click', () => {
+          const me = getMe();
+          if (!me || me.dead) return;
+          me.moveTo = { x: me.spawnX, y: me.spawnY };
+          me.target = null;
+          toast('우물로 귀환합니다.');
+        });
+
+        document.getElementById('leave-game-btn').addEventListener('click', () => {
+          state.running = false;
+          renderLobby();
+          showScreen('lobby-screen');
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', startPlay);
+        document.getElementById('lobby-return-btn').addEventListener('click', () => {
+          state.running = false;
+          document.getElementById('end-modal').classList.remove('active');
+          renderLobby();
+          showScreen('lobby-screen');
+        });
+
+        document.getElementById('btn-q').addEventListener('click', () => useSkill(getMe(), 'Q'));
+        document.getElementById('btn-e').addEventListener('click', () => useSkill(getMe(), 'E'));
+        document.getElementById('btn-r').addEventListener('click', () => useSkill(getMe(), 'R'));
+
+        const triggerQuickAttack = () => {
+          const me = getMe();
+          if (!me || me.dead || !state.running || state.ended) return;
+          let nearest = null;
+          let best = me.range + 160;
+          state.champs.forEach((c) => {
+            if (c.team !== me.team && !c.dead) {
+              const d = Math.hypot(c.x - me.x, c.y - me.y);
+              if (d < best) { best = d; nearest = c; }
+            }
+          });
+          if (!nearest) {
+            state.minions.forEach((m) => {
+              if (m.team !== me.team && m.hp > 0) {
+                const d = Math.hypot(m.x - me.x, m.y - me.y);
+                if (d < best) { best = d; nearest = m; }
+              }
+            });
+          }
+          if (!nearest) {
+            state.structs.forEach((st) => {
+              if (st.team !== me.team && st.alive) {
+                const d = Math.hypot(st.x - me.x, st.y - me.y);
+                if (d < best + st.radius) { best = d; nearest = st; }
+              }
+            });
+          }
+          if (nearest) {
+            me.target = nearest;
+            doBasicAttack(me, nearest);
+          } else {
+            orderAt(me.x + Math.cos(me.angle) * 140, me.y + Math.sin(me.angle) * 140, true);
+          }
+        };
+
+        document.getElementById('btn-atk').addEventListener('click', triggerQuickAttack);
+
+        const pCanvas = document.getElementById('play-canvas');
+        pCanvas.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+        });
+
+        pCanvas.addEventListener('mousemove', (e) => {
+          const rect = pCanvas.getBoundingClientRect();
+          state.mouse.sx = e.clientX - rect.left;
+          state.mouse.sy = e.clientY - rect.top;
+          state.mouse.wx = state.mouse.sx + state.cam.x;
+          state.mouse.wy = state.mouse.sy + state.cam.y;
+        });
+
+        pCanvas.addEventListener('click', (e) => {
+          const rect = pCanvas.getBoundingClientRect();
+          state.mouse.sx = e.clientX - rect.left;
+          state.mouse.sy = e.clientY - rect.top;
+          state.mouse.wx = state.mouse.sx + state.cam.x;
+          state.mouse.wy = state.mouse.sy + state.cam.y;
+          orderAt(state.mouse.wx, state.mouse.wy, true);
+        });
+
+        const mCanvas = document.getElementById('minimap-canvas');
+        mCanvas.addEventListener('click', (e) => {
+          const rect = mCanvas.getBoundingClientRect();
+          const rx = (e.clientX - rect.left) / rect.width;
+          const ry = (e.clientY - rect.top) / rect.height;
+          orderAt(rx * state.world, ry * state.world, false);
+        });
+
+        window.addEventListener('keydown', (e) => {
+          const chatInput = document.getElementById('chat-input');
+          const isTyping = document.activeElement === chatInput;
+
+          if (e.code === 'Enter' && state.running && !state.ended) {
+            e.preventDefault();
+            if (isTyping) {
+              sendPlayerChat();
+            } else if (chatInput) {
+              state.keys = {};
+              chatInput.focus();
+            }
+            return;
+          }
+
+          if (isTyping) {
+            if (e.code === 'Escape') chatInput.blur();
+            return;
+          }
+
+          state.keys[e.code] = true;
+          if (!state.running || state.ended) return;
+          const me = getMe();
+          if (e.code === 'Space') {
+            e.preventDefault();
+            triggerQuickAttack();
+          } else if (e.code === 'KeyQ') useSkill(me, 'Q');
+          else if (e.code === 'KeyE') useSkill(me, 'E');
+          else if (e.code === 'KeyR') useSkill(me, 'R');
+          else if (e.code === 'KeyB') {
+            document.getElementById('recall-action-btn').click();
+          } else if (e.code === 'KeyP') {
+            const sm = document.getElementById('shop-modal');
+            if (sm.classList.contains('active')) {
+              sm.classList.remove('active');
+              lastTime = performance.now();
+              syncCanvasSize();
+            } else {
+              renderShop();
+              sm.classList.add('active');
+            }
+          } else if (e.code === 'Tab') {
+            e.preventDefault();
+            const sc = document.getElementById('score-modal');
+            if (sc.classList.contains('active')) sc.classList.remove('active');
+            else { renderScore(); sc.classList.add('active'); }
+          }
+        });
+
+        document.getElementById('chat-send-btn').addEventListener('click', sendPlayerChat);
+
+        const toggleChatVisibility = (e) => {
+          if (e) e.stopPropagation();
+          state.chatCollapsed = !state.chatCollapsed;
+          if (!state.chatCollapsed) state.unreadChatCount = 0;
+          updateChatToggleUI();
+        };
+        document.getElementById('chat-toggle-btn')?.addEventListener('click', toggleChatVisibility);
+        document.getElementById('chat-min-btn')?.addEventListener('click', toggleChatVisibility);
+
+        document.getElementById('hud-toggle-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.hudHidden = !state.hudHidden;
+          updateHudToggleUI();
+        });
+
+        window.addEventListener('keyup', (e) => {
+          state.keys[e.code] = false;
+        });
+
+        // 모바일 가상 조이스틱 & 터치 버튼 바인딩
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        const maxRadius = 31;
+
+        const resetJoystick = () => {
+          state.joy.active = false;
+          state.joy.id = null;
+          state.joy.dx = 0;
+          state.joy.dy = 0;
+          if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+        };
+
+        const updateJoystickFromTouch = (touch) => {
+          if (!joyZone) return;
+          const rect = joyZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          let dx = touch.clientX - cx;
+          let dy = touch.clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxRadius) {
+            dx = (dx / dist) * maxRadius;
+            dy = (dy / dist) * maxRadius;
+          }
+          state.joy.dx = dx / maxRadius;
+          state.joy.dy = dy / maxRadius;
+          if (joyKnob) joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        };
+
+        joyZone?.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          if (!t) return;
+          state.joy.active = true;
+          state.joy.id = t.identifier;
+          updateJoystickFromTouch(t);
+        }, { passive: false });
+
+        joyZone?.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === state.joy.id) {
+              updateJoystickFromTouch(t);
+              break;
+            }
+          }
+        }, { passive: false });
+
+        joyZone?.addEventListener('touchend', (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === state.joy.id) resetJoystick();
+          }
+        });
+        joyZone?.addEventListener('touchcancel', resetJoystick);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        autoSetupMatchRoster();
+        bindAll();
+        renderLobby();
+        renderSelect();
+        syncCanvasSize();
+        showScreen('lobby-screen');
+        initMultiplayer();
+        requestAnimationFrame(loop);
+      });
+    </script>
+  </body>
+  </html>
